@@ -20,7 +20,7 @@ if (map) {
     if (!stored && map.dataset.known) {
         // First look at a fogged map: frame the explored area with some margin.
         const [kx, ky, kw, kh] = map.dataset.known.split(',').map(Number);
-        const w = Math.max(kw * 1.6, kh * 1.6 * W / H, W / 6);
+        const w = Math.max(kw * 1.25, kh * 1.25 * W / H, W / 6);
         vb = { x: kx + kw / 2 - w / 2, y: ky + kh / 2 - (w * H / W) / 2, w, h: w * H / W };
     }
 

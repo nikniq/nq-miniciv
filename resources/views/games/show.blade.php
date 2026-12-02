@@ -125,7 +125,8 @@
 @endif
 
 {{-- Top bar --}}
-<div class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-stone-800 bg-stone-900/60 px-4 py-3 text-sm">
+<div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-stone-800 bg-stone-900/60 px-4 py-3 text-sm lg:flex-nowrap">
+<div class="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-5 gap-y-2 lg:basis-auto">
     <div class="flex items-center gap-2 font-semibold">
         <span class="flex h-6 w-6 items-center justify-center rounded-full text-sm ring-2" style="background: {{ $player->color }}22; --tw-ring-color: {{ $player->color }}">{{ Rules::crest($player->name) }}</span>{{ $player->name }}@if ($player->trait && isset(Rules::TRAITS[$player->trait]))<span class="ml-1 cursor-help text-sm" title="{{ Rules::TRAITS[$player->trait]['name'] }}: {{ Rules::TRAITS[$player->trait]['blurb'] }}">{{ Rules::TRAITS[$player->trait]['icon'] }}</span>@endif @if ($player->belief && isset(Rules::BELIEFS[$player->belief]))<span class="ml-0.5 cursor-help text-sm" title="{{ Rules::BELIEFS[$player->belief]['name'] }}: {{ Rules::BELIEFS[$player->belief]['blurb'] }}">{{ Rules::BELIEFS[$player->belief]['icon'] }}</span>@endif
     </div>
@@ -146,9 +147,10 @@
     <div title="Culture toward a cultural victory">🎭 <b>{{ $culture }}</b> <span class="text-stone-500">of {{ $cultureGoal }}</span></div>
     @if ($wars)<div class="text-red-300" title="At war">⚔ at war ({{ $wars }})</div>@endif
     <div title="Score">⭐ <b>{{ $rivals->firstWhere('empire.id', $player->id)['score'] ?? 0 }}</b></div>
-    <div class="ml-auto flex items-center gap-3">
-        <button type="button" id="keys-open" class="hidden text-xs text-stone-400 hover:text-white sm:inline" title="Keyboard shortcuts (?)">⌨ keys</button>
-        <a href="{{ route('guide') }}" target="_blank" class="text-xs text-stone-400 hover:text-white" title="How to play">? help</a>
+</div>
+    <div class="ml-auto flex shrink-0 items-center gap-3">
+        <button type="button" id="keys-open" class="hidden text-xs text-stone-400 hover:text-white sm:inline" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">⌨</button>
+        <a href="{{ route('guide') }}" target="_blank" class="text-xs text-stone-400 hover:text-white" title="How to play" aria-label="How to play">?</a>
         @if ($game->isActive())
             <form method="POST" action="{{ route('games.auto', $game) }}">
                 @csrf
