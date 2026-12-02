@@ -792,7 +792,7 @@ final class Actions
     }
 
     /** Send spies to steal a technology you could research next. Returns [success, line]. */
-    public function stealTech(Game $game, Empire $player, Empire $rival): array
+    public function stealTech(Game $game, Empire $player, Empire $rival, bool $byAi = false): array
     {
         if ($problem = $this->spyProblem($game, $player, $rival)) {
             throw new InvalidArgumentException($problem);
@@ -813,11 +813,17 @@ final class Actions
             if ($player->current_tech === $tech) {
                 $player->current_tech = null;
             }
-            $line = "🕵️ Your spies stole the secrets of ".Rules::TECHS[$tech]['name']." from {$rival->name}.";
+            $line = $byAi
+                ? "🕵️ Spies from {$player->name} stole the secrets of ".Rules::TECHS[$tech]['name'].' from you.'
+                : "🕵️ Your spies stole the secrets of ".Rules::TECHS[$tech]['name']." from {$rival->name}.";
+        } elseif ($byAi) {
+            $rival->gold += Rules::SPY_COST;
+            $rival->save();
+            $line = "🕵️ You caught spies from {$player->name} and seized their purse of ".Rules::SPY_COST.' gold.';
         } else {
             $line = "🕵️ Your spies were caught in {$rival->name}. They are furious.";
         }
-        if (! $success) {
+        if (! $success && ! $byAi) {
             $game->adjustAttitude($player->id, $rival->id, Rules::SPY_CAUGHT_ATTITUDE);
         }
         $player->save();

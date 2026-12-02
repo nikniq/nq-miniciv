@@ -277,6 +277,21 @@ class GameFlowTest extends TestCase
         $this->assertSame(500 - \App\Game\Rules::SPY_COST, $player->fresh()->gold);
     }
 
+    public function test_rival_spies_steal_from_the_player_or_pay_when_caught(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $player = $game->playerEmpire();
+        $player->update(['gold' => 0, 'technologies' => ['agriculture', 'writing', 'mining']]);
+        $rival = $game->empires->firstWhere('is_ai', true);
+        $rival->update(['gold' => 200, 'technologies' => ['agriculture', 'writing']]);
+
+        [$ok, $line] = app(\App\Game\Actions::class)->stealTech($game, $rival, $player, true);
+        $this->assertStringContainsString($rival->name, $line);
+        $this->assertSame($ok, in_array('mining', $rival->fresh()->technologies, true));
+        $this->assertSame($ok ? 0 : \App\Game\Rules::SPY_COST, $player->fresh()->gold);
+    }
+
     public function test_selling_a_building_refunds_gold(): void
     {
         $user = User::factory()->create();

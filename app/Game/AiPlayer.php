@@ -34,6 +34,16 @@ final class AiPlayer
             $empire->belief = Rules::BELIEF_FOR_PERSONALITY[$mind['trait']] ?? 'harvest';
         }
 
+        // Now and then, spy on the human player when they are ahead in technology.
+        $human = $game->empires->first(fn ($e) => ! $e->is_ai && ! $e->eliminated);
+        if ($human && $empire->gold >= Rules::SPY_COST + 40 && count($human->technologies ?? []) > count($empire->technologies ?? [])) {
+            mt_srand($game->seed * 41 + $game->turn * 11 + $empire->id);
+            if (mt_rand(1, 100) <= ($mind['trait'] === 'Scholar' ? 12 : 6) && $this->actions->spyProblem($game, $empire, $human) === null) {
+                [, $line] = $this->actions->stealTech($game, $empire, $human, true);
+                $events[] = $line;
+            }
+        }
+
         // Use settlers as soon as there is somewhere to put them.
         while ($empire->settlers > 0) {
             $site = $this->bestSite($game, $empire, $tiles);
