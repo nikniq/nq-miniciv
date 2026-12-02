@@ -168,7 +168,7 @@
 </div>
 
 @php
-    $alertsActive = $game->isActive() && ($player->canAdoptPolicy() || $pantheonReady || $raidsIncoming->isNotEmpty() || $happiness['unhappy'] || $player->settlers > 0 || $idleCities->isNotEmpty() || $tips);
+    $alertsActive = $game->isActive() && ($player->canAdoptPolicy() || $pantheonReady || $raidsIncoming->isNotEmpty() || $happiness['unhappy'] || $player->settlers > 0 || $idleCities->isNotEmpty() || $wonderClashes || $tips);
 @endphp
 @if ($alertsActive)
 <div id="alerts" class="mb-4 divide-y divide-stone-800/80 overflow-hidden rounded-lg border border-stone-800 bg-stone-900/60 text-sm">
@@ -240,6 +240,13 @@
             @endif
         </div>
     @endif
+
+    @foreach ($wonderClashes as $w)
+        <div class="flex items-center gap-3 px-3 py-2 {{ $w['theirs'] > $w['mine'] ? 'text-orange-200' : 'text-amber-100' }}">
+            <span aria-hidden="true">🏁</span>
+            <span class="flex-1">Wonder race: <a href="{{ route('games.show', ['game' => $game, 'tile' => $w['city']->tile_id]) }}" data-tile="{{ $w['city']->tile_id }}" class="map-tile-link font-medium underline decoration-amber-500/50 hover:text-white">{{ $w['city']->name }}</a> is {{ $w['mine'] }}% through the {{ $w['name'] }}; <span style="color: {{ $w['rival']->color }}">{{ $w['rival']->name }}</span> is at {{ $w['theirs'] }}%.@if ($w['theirs'] > $w['mine']) <span class="text-orange-300">You are behind: buy it or switch, or the effort turns to gold.</span>@endif</span>
+        </div>
+    @endforeach
 
     @if ($idleCities->isNotEmpty())
         <div class="flex items-center gap-3 px-3 py-2 text-sky-200">

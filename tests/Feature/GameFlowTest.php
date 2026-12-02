@@ -244,6 +244,19 @@ class GameFlowTest extends TestCase
         $this->actingAs($user)->get(route('games.show', $game))->assertSee('Victory')->assertSee('Rematch');
     }
 
+    public function test_wonder_race_alert_shows_rival_progress(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $mine = $game->playerEmpire()->cities->first();
+        $mine->update(['current_build' => 'stonehenge', 'production_stored' => 30]);
+        $rival = $game->empires->firstWhere('is_ai', true);
+        $rival->cities->first()->update(['current_build' => 'stonehenge', 'production_stored' => 90]);
+
+        $this->actingAs($user)->get(route('games.show', $game))
+            ->assertSee('Wonder race')->assertSee('20% through the Stonehenge', false)->assertSee('at 60%')->assertSee('You are behind');
+    }
+
     public function test_selling_a_building_refunds_gold(): void
     {
         $user = User::factory()->create();

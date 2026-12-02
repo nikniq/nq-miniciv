@@ -287,6 +287,21 @@ final class Presenter
         $cityBuildOptions = $player->cities->mapWithKeys(fn ($c) => [$c->id => Economy::buildOptions($c, $player, $wondersBuilt)])->all();
 
         // Cities producing Wealth although something useful could be built.
+        // Wonder races: your wonder builds that a rival city is also building.
+        $wonderClashes = [];
+        foreach ($player->cities as $c) {
+            $key = $c->current_build;
+            if (! $key || ! Rules::isWonder($key)) {
+                continue;
+            }
+            $cost = max(1, (int) Economy::buildCost($key));
+            $rivalsOn = $game->empires->where('id', '!=', $player->id)->flatMap(fn ($e) => $e->cities->where('current_build', $key)->map(fn ($rc) => ['empire' => $e, 'pct' => min(100, intdiv(100 * $rc->production_stored, $cost))]));
+            if ($rivalsOn->isNotEmpty()) {
+                $lead = $rivalsOn->sortByDesc('pct')->first();
+                $wonderClashes[] = ['city' => $c, 'name' => Economy::buildName($key), 'mine' => min(100, intdiv(100 * $c->production_stored, $cost)), 'rival' => $lead['empire'], 'theirs' => $lead['pct']];
+            }
+        }
+
         $idleCities = $player->cities->filter(function ($c) use ($player, $wondersBuilt) {
             if ($c->current_build !== 'wealth' && $c->current_build !== null) {
                 return false;
@@ -455,6 +470,7 @@ final class Presenter
             'research' => $research,
             'availableTechs' => $player->availableTechs(),
             'idleCities' => $idleCities,
+            'wonderClashes' => $wonderClashes,
             'selected' => $selectedInfo,
             'rivals' => $rivals,
             'landShare' => round(100 * ($ownedBy[$player->id] ?? 0) / $landTotal),
