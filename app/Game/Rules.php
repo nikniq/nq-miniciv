@@ -467,6 +467,15 @@ final class Rules
     /** Tech trading: turns between deals with the same rival, and gold per science point. */
     public const TECH_TRADE_COOLDOWN = 6;
 
+    /** Espionage: gold per mission, success chance (%), turns between missions per rival, attitude costs. */
+    public const SPY_COST = 60;
+
+    public const SPY_CHANCE = 55;
+
+    public const SPY_COOLDOWN = 8;
+
+    public const SPY_CAUGHT_ATTITUDE = -20;
+
     public const TECH_GOLD_RATE = 1.5;
 
     /** Fog of war: what a new city reveals, what borders reveal each turn, and what scouts reveal. */

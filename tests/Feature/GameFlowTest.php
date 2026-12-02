@@ -257,6 +257,26 @@ class GameFlowTest extends TestCase
             ->assertSee('Wonder race')->assertSee('20% through the Stonehenge', false)->assertSee('at 60%')->assertSee('You are behind');
     }
 
+    public function test_spies_steal_a_tech_or_get_caught_then_lie_low(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $player = $game->playerEmpire();
+        $player->update(['gold' => 500, 'technologies' => ['agriculture', 'writing']]);
+        $rival = $game->empires->firstWhere('is_ai', true);
+        $rival->update(['technologies' => ['agriculture', 'writing', 'mining']]);
+
+        $this->actingAs($user)->post(route('games.spy', [$game, $rival]))->assertRedirect();
+        $player->refresh();
+        $this->assertSame(500 - \App\Game\Rules::SPY_COST, $player->gold);
+        $stole = in_array('mining', $player->technologies, true);
+        $this->assertSame($stole, session()->has('status'));
+
+        // A second mission right away is refused and costs nothing.
+        $this->actingAs($user)->post(route('games.spy', [$game, $rival]))->assertSessionHas('error');
+        $this->assertSame(500 - \App\Game\Rules::SPY_COST, $player->fresh()->gold);
+    }
+
     public function test_selling_a_building_refunds_gold(): void
     {
         $user = User::factory()->create();

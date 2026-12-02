@@ -768,6 +768,64 @@ final class Actions
         return $line;
     }
 
+    /** Why the player cannot spy on this rival now, or null. */
+    public function spyProblem(Game $game, Empire $player, Empire $rival): ?string
+    {
+        if ($rival->eliminated || $rival->id === $player->id) {
+            return 'There is no one to spy on.';
+        }
+        if (! $player->knows('writing')) {
+            return 'Spies need Writing.';
+        }
+        $last = $game->relation($player->id, $rival->id)['spy_turn'] ?? -99;
+        if ($last > $game->turn - Rules::SPY_COOLDOWN) {
+            return 'Your spies are lying low for '.($last + Rules::SPY_COOLDOWN - $game->turn).' more turns.';
+        }
+        if (! array_intersect_key($player->availableTechs(), array_flip($rival->technologies ?? []))) {
+            return "{$rival->name} knows nothing you could steal.";
+        }
+        if ($player->gold < Rules::SPY_COST) {
+            return 'A mission costs '.Rules::SPY_COST.' gold.';
+        }
+
+        return null;
+    }
+
+    /** Send spies to steal a technology you could research next. Returns [success, line]. */
+    public function stealTech(Game $game, Empire $player, Empire $rival): array
+    {
+        if ($problem = $this->spyProblem($game, $player, $rival)) {
+            throw new InvalidArgumentException($problem);
+        }
+        $player->gold -= Rules::SPY_COST;
+        $key = min($player->id, $rival->id).'-'.max($player->id, $rival->id);
+        $d = $game->diplomacy ?? [];
+        $d[$key] = ($d[$key] ?? ['state' => 'peace', 'since' => 0]);
+        $d[$key]['spy_turn'] = $game->turn;
+        $game->diplomacy = $d;
+
+        mt_srand($game->seed * 31 + $game->turn * 7 + $rival->id);
+        $loot = array_keys(array_intersect_key($player->availableTechs(), array_flip($rival->technologies ?? [])));
+        $tech = $loot[mt_rand(0, count($loot) - 1)];
+        $success = mt_rand(1, 100) <= Rules::SPY_CHANCE;
+        if ($success) {
+            $player->technologies = array_values(array_unique(array_merge($player->technologies ?? [], [$tech])));
+            if ($player->current_tech === $tech) {
+                $player->current_tech = null;
+            }
+            $line = "🕵️ Your spies stole the secrets of ".Rules::TECHS[$tech]['name']." from {$rival->name}.";
+        } else {
+            $line = "🕵️ Your spies were caught in {$rival->name}. They are furious.";
+        }
+        if (! $success) {
+            $game->adjustAttitude($player->id, $rival->id, Rules::SPY_CAUGHT_ATTITUDE);
+        }
+        $player->save();
+        $game->save();
+
+        return [$success, $line];
+    }
+
     /** Pay scouts to reveal the land around a city. Returns the number of new tiles. */
     public function sendScouts(Game $game, Empire $empire, City $city, Collection $tiles): int
     {

@@ -629,6 +629,13 @@
                                             @if ($r['trades'])
                                                 <button type="button" class="rounded border border-sky-800 px-1.5 py-0.5 text-[10px] text-sky-200 hover:bg-sky-950" onclick="this.closest('li').querySelector('.trades').classList.toggle('hidden')" title="They will trade technologies">🔁 techs</button>
                                             @endif
+                                            @if ($r['spyProblem'] !== 'self' && $player->knows('writing'))
+                                                <form method="POST" action="{{ route('games.spy', [$game, $e]) }}" class="inline">
+                                                    @csrf
+                                                    <input type="hidden" name="tile" value="{{ $selTile?->id }}" class="selected-tile-input">
+                                                    <button @disabled($r['spyProblem']) class="rounded border border-stone-600 px-1.5 py-0.5 text-[10px] text-stone-200 enabled:hover:bg-stone-800 disabled:opacity-40" title="{{ $r['spyProblem'] ?? 'Spend '.Rules::SPY_COST.' gold to try to steal a technology ('.Rules::SPY_CHANCE.'% chance). If caught, they will be furious.' }}">🕵️ spy</button>
+                                                </form>
+                                            @endif
                                             @if ($r['canTribute'])
                                                 <form method="POST" action="{{ route('games.tribute', [$game, $e]) }}" class="inline">
                                                     @csrf

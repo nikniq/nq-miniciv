@@ -421,6 +421,22 @@ class GameActionController extends Controller
         return $this->back($game, $line, $request->integer('tile') ?: null, 'status');
     }
 
+    public function spy(Request $request, Game $game, Empire $empire): RedirectResponse
+    {
+        $this->own($request, $game);
+        abort_unless($empire->game_id === $game->id, 404);
+        $game->load('empires');
+        $player = $game->playerEmpire();
+
+        try {
+            [$ok, $line] = $this->actions->stealTech($game, $player, $empire);
+        } catch (InvalidArgumentException $e) {
+            return $this->back($game, $e->getMessage(), $request->integer('tile') ?: null);
+        }
+
+        return $this->back($game, $line, $request->integer('tile') ?: null, $ok ? 'status' : 'error');
+    }
+
     public function choose(Request $request, Game $game): RedirectResponse
     {
         $this->own($request, $game);
