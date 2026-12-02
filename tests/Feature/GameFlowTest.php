@@ -244,6 +244,22 @@ class GameFlowTest extends TestCase
         $this->actingAs($user)->get(route('games.show', $game))->assertSee('Victory')->assertSee('Rematch');
     }
 
+    public function test_selling_a_building_refunds_gold(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $capital = $game->playerEmpire()->cities->first();
+        $capital->update(['buildings' => ['monument', 'temple', 'granary', 'pyramids']]);
+        $gold = $game->playerEmpire()->gold;
+
+        $this->actingAs($user)->post(route('games.sell', [$game, $capital]), ['building' => 'monument'])->assertSessionHas('error');
+        $this->actingAs($user)->post(route('games.sell', [$game, $capital]), ['building' => 'pyramids'])->assertSessionHas('error');
+        $this->actingAs($user)->post(route('games.sell', [$game, $capital]), ['building' => 'granary'])->assertSessionHas('status');
+
+        $this->assertSame(['monument', 'temple', 'pyramids'], $capital->fresh()->buildings);
+        $this->assertSame($gold + 13, $game->playerEmpire()->fresh()->gold);
+    }
+
     public function test_production_queue_feeds_the_next_build(): void
     {
         $user = User::factory()->create();

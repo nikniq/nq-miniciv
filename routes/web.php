@@ -57,6 +57,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/games/{game}/cities/{city}/rename', [GameActionController::class, 'rename'])->name('games.rename');
     Route::post('/games/{game}/cities/{city}/route', [GameActionController::class, 'route'])->name('games.route');
     Route::post('/games/{game}/cities/{city}/scout', [GameActionController::class, 'scout'])->name('games.scout');
+    Route::post('/games/{game}/cities/{city}/sell', [GameActionController::class, 'sell'])->name('games.sell');
     Route::post('/games/{game}/cities/{city}/buy', [GameActionController::class, 'buy'])->name('games.buy');
     Route::post('/games/{game}/cities/{city}/attack', [GameActionController::class, 'attack'])->name('games.attack');
     Route::post('/games/{game}/cities/{city}/focus', [GameActionController::class, 'focus'])->name('games.focus');

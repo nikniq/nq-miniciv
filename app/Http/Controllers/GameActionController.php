@@ -99,6 +99,21 @@ class GameActionController extends Controller
         return $this->back($game, "Paid {$price} gold. It will be finished at the end of the turn.", $city->tile_id, 'status');
     }
 
+    public function sell(Request $request, Game $game, City $city): RedirectResponse
+    {
+        $this->own($request, $game);
+        $empire = $this->ownCity($game, $city);
+        $key = (string) $request->input('building');
+
+        try {
+            $gold = $this->actions->sellBuilding($city, $empire, $key);
+        } catch (InvalidArgumentException $e) {
+            return $this->back($game, $e->getMessage(), $city->tile_id);
+        }
+
+        return $this->back($game, 'Sold the '.Rules::BUILDINGS[$key]['name']." for {$gold} gold.", $city->tile_id, 'status');
+    }
+
     public function attack(Request $request, Game $game, City $city): RedirectResponse
     {
         $this->own($request, $game);

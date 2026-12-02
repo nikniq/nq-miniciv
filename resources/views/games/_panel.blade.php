@@ -207,6 +207,18 @@
                 <button class="rounded border border-stone-600 px-3 py-1.5 text-xs hover:bg-stone-800" title="Build this now">Set</button>
                 <button name="queue" value="1" class="rounded border border-stone-700 px-2 py-1.5 text-xs text-stone-300 hover:bg-stone-800" title="Add to the queue">+Q</button>
             </form>
+            @php $sellable = collect($city->buildings ?? [])->filter(fn ($b) => ! Rules::BUILDINGS[$b]['wonder'] && ! collect($city->buildings)->contains(fn ($o) => (Rules::BUILDINGS[$o]['requires'] ?? null) === $b)); @endphp
+            @if ($sellable->isNotEmpty())
+                <form method="POST" action="{{ route('games.sell', [$game, $city]) }}" class="sell-form mt-2 flex gap-2">
+                    @csrf
+                    <select name="building" aria-label="Building to sell" class="w-full rounded border border-stone-700 bg-stone-950 px-2 py-1 text-xs text-stone-200">
+                        @foreach ($sellable as $b)
+                            <option value="{{ $b }}">{{ Rules::BUILDINGS[$b]['icon'] ?? '🏛️' }} {{ Rules::BUILDINGS[$b]['name'] }} → +{{ \App\Game\Actions::sellPrice($b) }} gold</option>
+                        @endforeach
+                    </select>
+                    <button class="shrink-0 rounded border border-red-900 px-2 py-1 text-xs text-red-200 hover:bg-red-950" title="Sell for a third of its cost and save its upkeep">Sell</button>
+                </form>
+            @endif
                 </div>
             </details>
         @endif

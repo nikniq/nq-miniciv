@@ -542,3 +542,15 @@ document.addEventListener('keydown', (e) => {
         e.preventDefault();
     });
 })();
+
+// Selling a building: the first press asks, the second sells. Delegated, as the city panel is swapped in by fetch.
+document.addEventListener('submit', (e) => {
+    const form = e.target.closest?.('.sell-form');
+    if (!form || form.dataset.armed === '1') return;
+    e.preventDefault();
+    const btn = form.querySelector('button');
+    form.dataset.armed = '1';
+    btn.textContent = 'Sure? Sell';
+    btn.classList.add('bg-red-900');
+    setTimeout(() => { form.dataset.armed = ''; btn.textContent = 'Sell'; btn.classList.remove('bg-red-900'); }, 4000);
+}, true);

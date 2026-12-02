@@ -163,6 +163,36 @@ final class Actions
         $city->save();
     }
 
+    /** Gold back for selling a building: a third of what it cost to build. */
+    public static function sellPrice(string $key): int
+    {
+        return intdiv(Rules::BUILDINGS[$key]['cost'], 3);
+    }
+
+    /** Sell a (non-wonder) building for gold, e.g. to escape upkeep. */
+    public function sellBuilding(City $city, Empire $empire, string $key): int
+    {
+        $owned = $city->buildings ?? [];
+        if (! in_array($key, $owned, true) || ! isset(Rules::BUILDINGS[$key])) {
+            throw new InvalidArgumentException('This city has no such building.');
+        }
+        if (Rules::BUILDINGS[$key]['wonder']) {
+            throw new InvalidArgumentException('Wonders cannot be sold.');
+        }
+        foreach ($owned as $b) {
+            if ((Rules::BUILDINGS[$b]['requires'] ?? null) === $key) {
+                throw new InvalidArgumentException(Rules::BUILDINGS[$key]['name'].' supports the '.Rules::BUILDINGS[$b]['name'].'. Sell that first.');
+            }
+        }
+        $price = self::sellPrice($key);
+        $city->buildings = array_values(array_diff($owned, [$key]));
+        $city->save();
+        $empire->gold += $price;
+        $empire->save();
+
+        return $price;
+    }
+
     /** Pay gold to finish the current build immediately. */
     public function buyBuild(City $city, Empire $empire): int
     {
