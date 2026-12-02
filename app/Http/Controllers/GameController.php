@@ -42,6 +42,7 @@ class GameController extends Controller
             'random' => array_rand(Rules::TRAITS), 'none' => null, default => $data['trait']
         };
         $game = $setup->create($request->user(), trim($data['empire']), (int) $data['rivals'], null, $data['size'], $data['difficulty'], $trait, Rules::LENGTHS[$data['length'] ?? 'standard']['turns']);
+        $game->update(['auto_manage' => $request->boolean('auto_manage')]);
 
         return redirect()->route('games.show', $game)
             ->with('status', 'Your capital has been founded. You also have a band of settlers ready: pick a tile to found a second city.');
@@ -52,6 +53,7 @@ class GameController extends Controller
         $this->own($request, $game);
 
         $tileId = $request->integer('tile') ?: null;
+        app(\App\Game\Autopilot::class)->now($game);
 
         return view('games.show', $presenter->present($game, $tileId));
     }

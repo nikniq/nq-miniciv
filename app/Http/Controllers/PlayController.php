@@ -35,6 +35,6 @@ class PlayController extends Controller
         $game = $setup->create($user, 'Rome', 2, null, 'normal', 'prince', array_rand(Rules::TRAITS));
 
         return redirect()->route('games.show', $game)
-            ->with('status', 'Your capital has been founded. You also have settlers ready: pick a tile at least 3 away and found a second city.');
+            ->with('status', 'Your capital has been founded. Auto-manage is on: just press End turn, and anything you leave open is decided for you. You can choose for yourself at any time.');
     }
 }

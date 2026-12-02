@@ -49,7 +49,14 @@
     <aside>
         <div class="rounded-lg border border-stone-800 bg-stone-900/50 p-5">
             <h2 class="text-lg font-semibold">New game</h2>
-            <form method="POST" action="{{ route('games.store') }}" class="mt-4 space-y-4">
+            <form method="POST" action="{{ route('play') }}" class="mt-4">
+                @csrf
+                <button class="w-full rounded bg-amber-500 px-4 py-3 text-lg font-semibold text-stone-950 hover:bg-amber-400">▶ Quick start</button>
+                <p class="mt-2 text-xs text-stone-500">Normal map, 2 rivals, Prince difficulty, a random trait. Auto-manage is on, so you can just press End turn. Change anything in the game whenever you like.</p>
+            </form>
+            <details class="mt-4 rounded border border-stone-800" @if ($errors->any()) open @endif>
+            <summary class="cursor-pointer select-none px-3 py-2 text-sm text-stone-300 hover:text-white">Custom game…</summary>
+            <form method="POST" action="{{ route('games.store') }}" class="space-y-4 p-3">
                 @csrf
                 <label class="block text-sm">
                     <span class="text-stone-300">Your empire</span>
@@ -103,8 +110,13 @@
                     </select>
                 </label>
                 <p class="text-xs text-stone-500">Rivals are capped by map size: small 2, normal 4, large 6, huge and giant 7. A giant world is {{ $sizes['giant']['width'] * $sizes['giant']['height'] }} tiles; scroll the map with the mouse wheel and zoom with ⌘/Ctrl + wheel or the buttons.</p>
-                <button class="w-full rounded bg-amber-500 px-4 py-2 font-medium text-stone-950 hover:bg-amber-400">Found your empire</button>
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="checkbox" name="auto_manage" value="1" checked class="mt-1 accent-amber-500">
+                    <span class="text-stone-300">Auto-manage <span class="block text-xs text-stone-500">Research, pantheon, policies and settlers you leave open are decided for you. You can switch it off in the game.</span></span>
+                </label>
+                <button class="w-full rounded border border-amber-600 px-4 py-2 font-medium text-amber-200 hover:bg-amber-950">Found your empire</button>
             </form>
+            </details>
             <p class="mt-4 text-xs text-stone-500">
                 Win by domination ({{ (int) (\App\Game\Rules::DOMINATION_SHARE * 100) }}% of the land), culture, science, diplomacy, or the highest score when time runs out.
             </p>

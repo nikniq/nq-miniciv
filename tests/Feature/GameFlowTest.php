@@ -312,6 +312,30 @@ class GameFlowTest extends TestCase
         $this->assertSame(200, $player->fresh()->gold);
     }
 
+    public function test_auto_manage_fills_open_choices_and_can_be_switched_off(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $player = $game->playerEmpire();
+        $game->update(['auto_manage' => true]);
+        $player->update(['current_tech' => null, 'settlers' => 1]);
+
+        // Research is picked on sight; settlers are used when the turn ends.
+        $this->actingAs($user)->get(route('games.show', $game))->assertOk()->assertSee('Auto on');
+        $this->assertNotNull($player->fresh()->current_tech);
+        $cities = $player->cities()->count();
+        $this->actingAs($user)->post(route('games.end-turn', $game))->assertSessionHas('status');
+        $this->assertSame(0, $player->fresh()->settlers);
+        $this->assertSame($cities + 1, $player->cities()->count());
+
+        // Off: nothing is chosen for you.
+        $this->actingAs($user)->post(route('games.auto', $game));
+        $this->assertFalse($game->fresh()->auto_manage);
+        $player->fresh()->update(['current_tech' => null]);
+        $this->actingAs($user)->get(route('games.show', $game))->assertSee('Auto off');
+        $this->assertNull($player->fresh()->current_tech);
+    }
+
     public function test_selling_a_building_refunds_gold(): void
     {
         $user = User::factory()->create();

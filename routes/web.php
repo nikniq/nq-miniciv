@@ -43,6 +43,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/games/{game}/panel', [GameController::class, 'panel'])->name('games.panel');
     Route::delete('/games/{game}', [GameController::class, 'destroy'])->name('games.destroy');
 
+    Route::post('/games/{game}/auto', [GameActionController::class, 'auto'])->name('games.auto');
     Route::post('/games/{game}/end-turn', [GameActionController::class, 'endTurn'])->name('games.end-turn');
     Route::post('/games/{game}/found', [GameActionController::class, 'found'])->name('games.found');
     Route::post('/games/{game}/research', [GameActionController::class, 'research'])->name('games.research');

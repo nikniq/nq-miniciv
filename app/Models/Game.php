@@ -7,12 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'name', 'seed', 'width', 'height', 'turn', 'max_turns', 'difficulty', 'status', 'winner_empire_id', 'events', 'choice', 'raids', 'quests', 'diplomacy', 'history', 'log', 'replay'])]
+#[Fillable(['user_id', 'name', 'seed', 'width', 'height', 'turn', 'max_turns', 'difficulty', 'auto_manage', 'status', 'winner_empire_id', 'events', 'choice', 'raids', 'quests', 'diplomacy', 'history', 'log', 'replay'])]
 class Game extends Model
 {
     protected function casts(): array
     {
         return [
+            'auto_manage' => 'boolean',
             'events' => 'array',
             'choice' => 'array',
             'raids' => 'array',

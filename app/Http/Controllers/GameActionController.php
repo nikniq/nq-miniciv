@@ -31,9 +31,22 @@ class GameActionController extends Controller
             return redirect()->route('games.show', ['game' => $game, 'tile' => $request->integer('tile') ?: null]);
         }
 
-        $turns->endTurn($game);
+        $auto = app(\App\Game\Autopilot::class)->endOfTurn($game);
+        $turns->endTurn($game->fresh());
+        $redirect = redirect()->route('games.show', ['game' => $game, 'tile' => $request->integer('tile') ?: null]);
 
-        return redirect()->route('games.show', ['game' => $game, 'tile' => $request->integer('tile') ?: null]);
+        return $auto ? $redirect->with('status', '🤖 Auto-managed: '.implode(' ', $auto)) : $redirect;
+    }
+
+    /** Switch auto-manage on or off for this game. */
+    public function auto(Request $request, Game $game): RedirectResponse
+    {
+        $this->own($request, $game);
+        $game->update(['auto_manage' => ! $game->auto_manage]);
+
+        return $this->back($game, $game->auto_manage
+            ? 'Auto-manage is on: research, pantheon, policies and settlers you leave open are decided for you.'
+            : 'Auto-manage is off: every choice is yours.', $request->integer('tile') ?: null, 'status');
     }
 
     public function found(Request $request, Game $game): RedirectResponse
