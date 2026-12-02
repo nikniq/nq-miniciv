@@ -373,6 +373,8 @@ final class Presenter
             'canAlly' => $e->id !== $player->id && $this->actions->allianceProblem($game, $player, $e) === null,
             'quest' => ($q = collect($game->quests ?? [])->firstWhere('empire', $e->id)) ? ['text' => Quests::describe($game, $q, $tiles), 'left' => $q['until'] - $game->turn] : null,
             'theirAllies' => $e->id === $player->id ? [] : $game->alliesOf($e->id, $player->id),
+            'calls' => $e->id === $player->id ? [] : $game->empires->filter(fn ($foe) => $foe->id !== $e->id && $foe->id !== $player->id && ! $foe->eliminated && $game->atWar($player->id, $foe->id))
+                ->map(fn ($foe) => ['enemy' => $foe, 'problem' => $this->actions->callToArmsProblem($game, $player, $e, $foe), 'price' => $this->actions->callToArmsPrice($game, $player, $e)])->values()->all(),
             'spyProblem' => $e->id === $player->id ? 'self' : $this->actions->spyProblem($game, $player, $e),
             'canTribute' => $e->id !== $player->id && ! $game->atWar($player->id, $e->id) && $player->army >= 2 * $e->army + 5,
             'warProblem' => $e->id === $player->id ? null : $this->actions->warProblem($game, $player, $e),

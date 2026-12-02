@@ -476,6 +476,11 @@ final class Rules
 
     public const SPY_CAUGHT_ATTITUDE = -20;
 
+    /** Call to arms: gold a friendly (non-allied) rival asks to join your war, and the attitude it needs. Allies come free. */
+    public const CALL_TO_ARMS_GOLD = 100;
+
+    public const CALL_TO_ARMS_ATTITUDE = 20;
+
     public const TECH_GOLD_RATE = 1.5;
 
     /** Fog of war: what a new city reveals, what borders reveal each turn, and what scouts reveal. */

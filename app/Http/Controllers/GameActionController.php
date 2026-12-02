@@ -421,6 +421,24 @@ class GameActionController extends Controller
         return $this->back($game, $line, $request->integer('tile') ?: null, 'status');
     }
 
+    public function callToArms(Request $request, Game $game, Empire $empire, Empire $enemy): RedirectResponse
+    {
+        $this->own($request, $game);
+        abort_unless($empire->game_id === $game->id && $enemy->game_id === $game->id, 404);
+        $game->load('empires');
+        $player = $game->playerEmpire();
+        $friend = $game->empires->firstWhere('id', $empire->id);
+        $foe = $game->empires->firstWhere('id', $enemy->id);
+
+        try {
+            $line = $this->actions->callToArms($game, $player, $friend, $foe);
+        } catch (InvalidArgumentException $e) {
+            return $this->back($game, $e->getMessage(), $request->integer('tile') ?: null);
+        }
+
+        return $this->back($game, $line, $request->integer('tile') ?: null, 'status');
+    }
+
     public function spy(Request $request, Game $game, Empire $empire): RedirectResponse
     {
         $this->own($request, $game);

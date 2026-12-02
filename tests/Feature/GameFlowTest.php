@@ -292,6 +292,26 @@ class GameFlowTest extends TestCase
         $this->assertSame($ok ? 0 : \App\Game\Rules::SPY_COST, $player->fresh()->gold);
     }
 
+    public function test_call_to_arms_brings_a_friend_into_your_war(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $player = $game->playerEmpire();
+        [$friend, $enemy] = $game->empires->where('is_ai', true)->values()->all();
+        $player->update(['gold' => 300]);
+        $game->setDiplomacy($player->id, $enemy->id, 'war');
+        $game->save();
+
+        $this->actingAs($user)->post(route('games.call', [$game, $friend, $enemy]))->assertSessionHas('error');
+
+        $game->refresh();
+        $game->adjustAttitude($player->id, $friend->id, 40);
+        $game->save();
+        $this->actingAs($user)->post(route('games.call', [$game, $friend, $enemy]))->assertSessionHas('status');
+        $this->assertTrue($game->fresh()->atWar($friend->id, $enemy->id));
+        $this->assertSame(200, $player->fresh()->gold);
+    }
+
     public function test_selling_a_building_refunds_gold(): void
     {
         $user = User::factory()->create();

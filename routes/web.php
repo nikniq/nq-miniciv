@@ -65,6 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/games/{game}/empires/{empire}/war', [GameActionController::class, 'war'])->name('games.war');
     Route::post('/games/{game}/empires/{empire}/alliance', [GameActionController::class, 'alliance'])->name('games.alliance');
     Route::post('/games/{game}/empires/{empire}/peace', [GameActionController::class, 'peace'])->name('games.peace');
+    Route::post('/games/{game}/empires/{empire}/call/{enemy}', [GameActionController::class, 'callToArms'])->name('games.call');
     Route::post('/games/{game}/empires/{empire}/spy', [GameActionController::class, 'spy'])->name('games.spy');
     Route::post('/games/{game}/empires/{empire}/gift', [GameActionController::class, 'gift'])->name('games.gift');
     Route::post('/games/{game}/empires/{empire}/tribute', [GameActionController::class, 'tribute'])->name('games.tribute');

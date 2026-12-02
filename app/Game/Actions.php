@@ -768,6 +768,57 @@ final class Actions
         return $line;
     }
 
+    /** Why $friend will not join $player's war on $enemy, or null. Price is in callToArmsPrice(). */
+    public function callToArmsProblem(Game $game, Empire $player, Empire $friend, Empire $enemy): ?string
+    {
+        if (in_array($friend->id, [$player->id, $enemy->id], true) || $friend->eliminated || $enemy->eliminated) {
+            return 'That makes no sense.';
+        }
+        if (! $game->atWar($player->id, $enemy->id)) {
+            return "You are not at war with {$enemy->name}.";
+        }
+        if ($game->atWar($friend->id, $player->id)) {
+            return "{$friend->name} is at war with you.";
+        }
+        if ($game->allied($friend->id, $enemy->id)) {
+            return "{$friend->name} is allied with {$enemy->name}.";
+        }
+        if (! $game->allied($player->id, $friend->id) && $game->attitude($player->id, $friend->id) < Rules::CALL_TO_ARMS_ATTITUDE) {
+            return "{$friend->name} does not like you enough to go to war for you.";
+        }
+        if ($p = $this->warProblem($game, $friend, $enemy)) {
+            return $p === 'You are already at war.' ? "{$friend->name} is already fighting {$enemy->name}." : $p;
+        }
+        if ($player->gold < $this->callToArmsPrice($game, $player, $friend)) {
+            return 'They want '.$this->callToArmsPrice($game, $player, $friend).' gold.';
+        }
+
+        return null;
+    }
+
+    public function callToArmsPrice(Game $game, Empire $player, Empire $friend): int
+    {
+        return $game->allied($player->id, $friend->id) ? 0 : Rules::CALL_TO_ARMS_GOLD;
+    }
+
+    /** Pay a friendly rival to declare war on your enemy. Returns a line. */
+    public function callToArms(Game $game, Empire $player, Empire $friend, Empire $enemy): string
+    {
+        if ($p = $this->callToArmsProblem($game, $player, $friend, $enemy)) {
+            throw new InvalidArgumentException($p);
+        }
+        $price = $this->callToArmsPrice($game, $player, $friend);
+        $player->gold -= $price;
+        $friend->gold += $price;
+        $player->save();
+        $friend->save();
+        $this->declareWar($game, $friend, $enemy);
+        $game->adjustAttitude($player->id, $friend->id, 5);
+        $game->save();
+
+        return "📯 {$friend->name} answers your call to arms and declares war on {$enemy->name}".($price ? " for {$price} gold." : ', as allies should.');
+    }
+
     /** Why the player cannot spy on this rival now, or null. */
     public function spyProblem(Game $game, Empire $player, Empire $rival): ?string
     {

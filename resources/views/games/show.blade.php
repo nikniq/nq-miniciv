@@ -629,6 +629,14 @@
                                             @if ($r['trades'])
                                                 <button type="button" class="rounded border border-sky-800 px-1.5 py-0.5 text-[10px] text-sky-200 hover:bg-sky-950" onclick="this.closest('li').querySelector('.trades').classList.toggle('hidden')" title="They will trade technologies">🔁 techs</button>
                                             @endif
+                                            @foreach ($r['calls'] as $call)
+                                                @continue($call['problem'] && str_contains($call['problem'], 'already fighting'))
+                                                <form method="POST" action="{{ route('games.call', [$game, $e, $call['enemy']]) }}" class="inline">
+                                                    @csrf
+                                                    <input type="hidden" name="tile" value="{{ $selTile?->id }}" class="selected-tile-input">
+                                                    <button @disabled($call['problem']) class="rounded border border-red-800 px-1.5 py-0.5 text-[10px] text-red-200 enabled:hover:bg-red-950 disabled:opacity-40" title="{{ $call['problem'] ?? 'Ask them to declare war on '.$call['enemy']->name.($call['price'] ? ' for '.$call['price'].' gold' : ' (allies come free)') }}">📯 vs {{ $call['enemy']->name }}@if ($call['price']) · {{ $call['price'] }}@endif</button>
+                                                </form>
+                                            @endforeach
                                             @if ($r['spyProblem'] !== 'self' && $player->knows('writing'))
                                                 <form method="POST" action="{{ route('games.spy', [$game, $e]) }}" class="inline">
                                                     @csrf
