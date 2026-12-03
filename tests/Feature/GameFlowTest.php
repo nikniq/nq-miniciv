@@ -328,6 +328,12 @@ class GameFlowTest extends TestCase
         $this->assertSame(0, $player->fresh()->settlers);
         $this->assertSame($cities + 1, $player->cities()->count());
 
+        // A city left on Wealth is given a building.
+        $capital = $player->cities()->oldest('id')->first();
+        $capital->update(['current_build' => 'wealth', 'queue' => []]);
+        $this->actingAs($user)->post(route('games.end-turn', $game->fresh()));
+        $this->assertNotSame('wealth', $capital->fresh()->current_build);
+
         // Off: nothing is chosen for you.
         $this->actingAs($user)->post(route('games.auto', $game));
         $this->assertFalse($game->fresh()->auto_manage);

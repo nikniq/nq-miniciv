@@ -10,7 +10,7 @@ use InvalidArgumentException;
  * Auto-manage: makes the choices the player has left open, so a game can be
  * played by just pressing End turn. It never overrides a choice the player
  * made. Research is picked straight away (and can be changed at any time);
- * a pantheon, policies and waiting settlers are decided only at the end of
+ * a pantheon, policies, waiting settlers and cities idling on Wealth are decided only at the end of
  * the turn, so the player has the whole turn to choose for themselves.
  */
 final class Autopilot
@@ -69,6 +69,22 @@ final class Autopilot
             $lines[] = 'Policy: '.Rules::POLICIES[reset($added)]['name'].'.';
         }
 
+        // Cities left on Wealth while a building is available: start the cheapest one.
+        $wondersBuilt = $game->cities->flatMap(fn ($c) => array_filter($c->buildings ?? [], fn ($b) => Rules::isWonder($b)))->values()->all();
+        foreach ($player->cities as $city) {
+            if ($city->current_build !== null && $city->current_build !== 'wealth') {
+                continue;
+            }
+            $options = array_filter(Economy::buildOptions($city, $player, $wondersBuilt), fn ($o) => $o['kind'] === 'building');
+            if (! $options) {
+                continue;
+            }
+            uasort($options, fn ($a, $b) => $a['cost'] <=> $b['cost']);
+            $key = array_key_first($options);
+            $this->actions->setBuild($city, $player, $key, $wondersBuilt);
+            $lines[] = "{$city->name} builds a ".Economy::buildName($key).'.';
+        }
+
         while ($player->settlers > 0) {
             $site = $this->actions->bestSite($game, $player, $game->tiles);
             if (! $site) {
@@ -91,6 +107,6 @@ final class Autopilot
     /** Whether auto-manage will take care of this end-turn warning. */
     public static function handles(string $warning): bool
     {
-        return ! str_contains($warning, 'Wealth');
+        return true;
     }
 }
