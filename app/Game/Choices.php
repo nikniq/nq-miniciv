@@ -35,6 +35,24 @@ final class Choices
             }
         }
 
+        // A friendly rival at war may ask you to join in, for a fee (a quarter of the time it could).
+        $actions = app(Actions::class);
+        foreach ($rivals as $r) {
+            if ($game->attitude($player->id, $r->id) < Rules::CALL_TO_ARMS_ATTITUDE || $game->atWar($player->id, $r->id)) {
+                continue;
+            }
+            foreach ($game->empires as $foe) {
+                if ($foe->id === $r->id || $foe->id === $player->id || $foe->eliminated || ! $game->atWar($r->id, $foe->id)
+                    || $game->allied($player->id, $foe->id) || $actions->warProblem($game, $player, $foe) !== null) {
+                    continue;
+                }
+                if (mt_rand(1, 4) === 1) {
+                    return ['kind' => 'callarms', 'turn' => $game->turn, 'city' => $player->cities->first()->id, 'rival' => $r->id, 'enemy' => $foe->id];
+                }
+                break;
+            }
+        }
+
         // A friendly rival may offer a technology swap (one chance in eight a turn).
         if (mt_rand(1, 8) === 1) {
             $actions = app(Actions::class);
@@ -76,6 +94,9 @@ final class Choices
             'techdeal' => ['icon' => '📚', 'title' => "{$rivalName} offers a trade of knowledge",
                 'text' => 'Their scholars will share '.(Rules::TECHS[$choice['get'] ?? '']['name'] ?? 'a technology').' in return for '.(Rules::TECHS[$choice['give'] ?? '']['name'] ?? 'one of yours').'.',
                 'a' => 'Accept the exchange', 'b' => 'Keep our secrets'],
+            'callarms' => ['icon' => '📯', 'title' => "{$rivalName} calls you to arms",
+                'text' => 'They are at war with '.($game->empires->firstWhere('id', $choice['enemy'] ?? 0)?->name ?? 'a rival')." and offer {$gold} gold if you declare war too. They will remember a refusal.",
+                'a' => "Join the war (+{$gold} gold)", 'b' => 'Stay out of it'],
             'alliance' => ['icon' => '🤝', 'title' => "{$rivalName} proposes an alliance",
                 'text' => 'Their ruler writes of shared fortunes: each would join any war declared on the other, and your scouts would share their maps.',
                 'a' => 'Accept the alliance', 'b' => 'Decline politely (−3 attitude)'],
@@ -117,6 +138,26 @@ final class Choices
             throw new InvalidArgumentException("You need {$gold} gold for that.");
         }
         $line = match ($choice['kind']) {
+            'callarms' => (function () use ($game, $player, $rival, $choice, $gold, $a) {
+                $foe = $game->empires->firstWhere('id', $choice['enemy'] ?? 0);
+                if (! $a) {
+                    if ($rival) {
+                        $game->adjustAttitude($player->id, $rival->id, -4);
+                    }
+
+                    return 'You stay out of the war. '.($rival?->name ?? 'They').' are disappointed.';
+                }
+                $actions = app(Actions::class);
+                if (! $rival || ! $foe || $rival->eliminated || ! $game->atWar($rival->id, $foe->id) || $actions->warProblem($game, $player, $foe) !== null) {
+                    return 'The war has moved on; the call lapses.';
+                }
+                $actions->declareWar($game, $player, $foe);
+                $player->gold += $gold;
+                $player->save();
+                $game->adjustAttitude($player->id, $rival->id, 15);
+
+                return "📯 You join {$rival->name} against {$foe->name}, and take {$gold} gold for it.";
+            })(),
             'techdeal' => $a
                 ? (function () use ($game, $player, $rival, $choice) {
                     try {

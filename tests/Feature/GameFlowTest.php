@@ -342,6 +342,23 @@ class GameFlowTest extends TestCase
         $this->assertNull($player->fresh()->current_tech);
     }
 
+    public function test_rival_call_to_arms_dilemma(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $player = $game->playerEmpire();
+        [$friend, $foe] = $game->empires->where('is_ai', true)->values()->all();
+        $game->setDiplomacy($friend->id, $foe->id, 'war');
+        $game->choice = ['kind' => 'callarms', 'turn' => $game->turn, 'city' => $player->cities->first()->id, 'rival' => $friend->id, 'enemy' => $foe->id];
+        $game->save();
+
+        $this->actingAs($user)->get(route('games.show', $game))->assertSee('calls you to arms');
+        $gold = $player->fresh()->gold;
+        $this->actingAs($user)->post(route('games.choose', $game), ['option' => 'a'])->assertSessionHas('status');
+        $this->assertTrue($game->fresh()->atWar($player->id, $foe->id));
+        $this->assertGreaterThan($gold, $player->fresh()->gold);
+    }
+
     public function test_selling_a_building_refunds_gold(): void
     {
         $user = User::factory()->create();
