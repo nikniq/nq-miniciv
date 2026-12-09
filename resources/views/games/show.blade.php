@@ -175,10 +175,24 @@
 </div>
 
 @php
-    $alertsActive = $game->isActive() && ($player->canAdoptPolicy() || $pantheonReady || $raidsIncoming->isNotEmpty() || $happiness['unhappy'] || $player->settlers > 0 || $idleCities->isNotEmpty() || $wonderClashes || $tips);
+    // A rival three quarters of the way to any victory.
+    $threatHints = ['domination' => ['land', 'Take or raze their cities, or call others to war against them.'], 'culture' => ['culture', 'Capture their cities or out-build them in culture.'], 'science' => ['science', 'Capture the city building the Grand Expedition.'], 'diplomacy' => ['alliances', 'Ally with their partners first, or break them apart with war.']];
+    $threats = collect($threatHints)->map(function ($h, $kind) use ($victory, $player) {
+        $top = collect($victory[$kind])->first(fn ($r) => $r['empire']->id !== $player->id);
+
+        return $top && $top['pct'] >= 75 ? ['kind' => $kind, 'what' => $h[0], 'hint' => $h[1], 'empire' => $top['empire'], 'pct' => $top['pct']] : null;
+    })->filter()->values();
+    $alertsActive = $game->isActive() && ($threats->isNotEmpty() || $player->canAdoptPolicy() || $pantheonReady || $raidsIncoming->isNotEmpty() || $happiness['unhappy'] || $player->settlers > 0 || $idleCities->isNotEmpty() || $wonderClashes || $tips);
 @endphp
 @if ($alertsActive)
 <div id="alerts" class="mb-4 divide-y divide-stone-800/80 overflow-hidden rounded-lg border border-stone-800 bg-stone-900/60 text-sm">
+    @foreach ($threats as $t)
+        <div class="flex items-center gap-3 bg-red-950/40 px-3 py-2 text-red-100">
+            <span aria-hidden="true">🚨</span>
+            <span class="flex-1"><b style="color: {{ $t['empire']->color }}">{{ $t['empire']->name }}</b> is {{ $t['pct'] }}% of the way to a {{ $t['kind'] }} victory ({{ $t['what'] }}). <span class="text-red-200/80">{{ $t['hint'] }}</span></span>
+            <a href="#victory" class="shrink-0 rounded border border-red-800 px-2 py-0.5 text-xs hover:bg-red-900">See race</a>
+        </div>
+    @endforeach
     {{-- Barbarians on the march: the only thing here that costs you a city this turn --}}
     @foreach ($raidsIncoming as $r)
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 {{ $r['holds'] ? '' : 'bg-red-950/50' }}">
@@ -719,7 +733,7 @@
                     </table>
                 </section>
 
-                <section class="rounded-lg border border-stone-800 bg-stone-900/60 p-4 text-sm">
+                <section id="victory" class="scroll-mt-16 rounded-lg border border-stone-800 bg-stone-900/60 p-4 text-sm">
                     <div class="flex items-baseline justify-between"><h2 class="font-semibold">Road to victory</h2><span class="text-xs text-stone-500">{{ $victory['turnsLeft'] }} turns left</span></div>
                     <div class="mt-2 grid gap-3 text-xs sm:grid-cols-2">
                         <div class="sm:col-span-2">

@@ -389,6 +389,17 @@ class GameFlowTest extends TestCase
         $this->assertFalse($game->fresh()->atWar($player->id, $bully->id));
     }
 
+    public function test_rival_close_to_victory_raises_an_alert(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $rival = $game->empires->firstWhere('is_ai', true);
+        $game->empires->where('id', '!=', $rival->id)->each(fn ($o) => $game->setAllied($rival->id, $o->id, true));
+        $game->save();
+
+        $this->actingAs($user)->get(route('games.show', $game))->assertSee('diplomacy victory');
+    }
+
     public function test_selling_a_building_refunds_gold(): void
     {
         $user = User::factory()->create();
