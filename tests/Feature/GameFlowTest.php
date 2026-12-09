@@ -359,6 +359,22 @@ class GameFlowTest extends TestCase
         $this->assertGreaterThan($gold, $player->fresh()->gold);
     }
 
+    public function test_a_strong_rival_demands_tribute(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $player = $game->playerEmpire();
+        $player->update(['gold' => 100]);
+        $bully = $game->empires->firstWhere('is_ai', true);
+        $game->choice = ['kind' => 'tribute', 'turn' => $game->turn, 'city' => $player->cities->first()->id, 'rival' => $bully->id, 'gold' => 40];
+        $game->save();
+
+        $this->actingAs($user)->get(route('games.show', $game))->assertSee('demands tribute');
+        $this->actingAs($user)->post(route('games.choose', $game), ['option' => 'a'])->assertSessionHas('status');
+        $this->assertSame(60, $player->fresh()->gold);
+        $this->assertFalse($game->fresh()->atWar($player->id, $bully->id));
+    }
+
     public function test_selling_a_building_refunds_gold(): void
     {
         $user = User::factory()->create();

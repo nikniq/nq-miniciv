@@ -35,6 +35,15 @@ final class Choices
             }
         }
 
+        // A far stronger, unfriendly neighbour may demand tribute (one chance in six).
+        foreach ($rivals as $r) {
+            if (! $game->atWar($player->id, $r->id) && ! $game->allied($player->id, $r->id) && $game->turn >= 15
+                && $r->army >= 2 * $player->army + 6 && $game->attitude($player->id, $r->id) < 10 && $player->gold >= 30
+                && mt_rand(1, 6) === 1) {
+                return ['kind' => 'tribute', 'turn' => $game->turn, 'city' => $player->cities->first()->id, 'rival' => $r->id, 'gold' => min($player->gold, (int) round(self::goldScale($game) * 1.5))];
+            }
+        }
+
         // A friendly rival at war may ask you to join in, for a fee (a quarter of the time it could).
         $actions = app(Actions::class);
         foreach ($rivals as $r) {
@@ -94,6 +103,9 @@ final class Choices
             'techdeal' => ['icon' => '📚', 'title' => "{$rivalName} offers a trade of knowledge",
                 'text' => 'Their scholars will share '.(Rules::TECHS[$choice['get'] ?? '']['name'] ?? 'a technology').' in return for '.(Rules::TECHS[$choice['give'] ?? '']['name'] ?? 'one of yours').'.',
                 'a' => 'Accept the exchange', 'b' => 'Keep our secrets'],
+            'tribute' => ['icon' => '👑', 'title' => "{$rivalName} demands tribute",
+                'text' => "Their army is more than twice yours. Pay {$choice['gold']} gold and they will think better of you; refuse, and they may march on you.",
+                'a' => "Pay {$choice['gold']} gold", 'b' => 'Refuse'],
             'callarms' => ['icon' => '📯', 'title' => "{$rivalName} calls you to arms",
                 'text' => 'They are at war with '.($game->empires->firstWhere('id', $choice['enemy'] ?? 0)?->name ?? 'a rival')." and offer {$gold} gold if you declare war too. They will remember a refusal.",
                 'a' => "Join the war (+{$gold} gold)", 'b' => 'Stay out of it'],
@@ -138,6 +150,31 @@ final class Choices
             throw new InvalidArgumentException("You need {$gold} gold for that.");
         }
         $line = match ($choice['kind']) {
+            'tribute' => (function () use ($game, $player, $rival, $choice, $a) {
+                if (! $rival || $rival->eliminated || $game->atWar($player->id, $rival->id)) {
+                    return 'The demand has lapsed.';
+                }
+                if ($a) {
+                    $paid = min($player->gold, (int) $choice['gold']);
+                    $player->gold -= $paid;
+                    $rival->gold += $paid;
+                    $player->save();
+                    $rival->save();
+                    $game->adjustAttitude($player->id, $rival->id, 12);
+
+                    return "👑 You pay {$rival->name} {$paid} gold. They are satisfied, for now.";
+                }
+                $game->adjustAttitude($player->id, $rival->id, -15);
+                $actions = app(Actions::class);
+                mt_srand($game->seed * 23 + $game->turn);
+                if (mt_rand(1, 2) === 1 && $actions->warProblem($game, $rival, $player) === null) {
+                    $actions->declareWar($game, $rival, $player);
+
+                    return "⚔ You refuse {$rival->name}'s demand, and they declare war! Strengthen your defences.";
+                }
+
+                return "You refuse {$rival->name}'s demand. They seethe, but hold back.";
+            })(),
             'callarms' => (function () use ($game, $player, $rival, $choice, $gold, $a) {
                 $foe = $game->empires->firstWhere('id', $choice['enemy'] ?? 0);
                 if (! $a) {
