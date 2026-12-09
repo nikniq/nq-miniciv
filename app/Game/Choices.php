@@ -104,7 +104,7 @@ final class Choices
                 'text' => 'Their scholars will share '.(Rules::TECHS[$choice['get'] ?? '']['name'] ?? 'a technology').' in return for '.(Rules::TECHS[$choice['give'] ?? '']['name'] ?? 'one of yours').'.',
                 'a' => 'Accept the exchange', 'b' => 'Keep our secrets'],
             'tribute' => ['icon' => '👑', 'title' => "{$rivalName} demands tribute",
-                'text' => "Their army is more than twice yours. Pay {$choice['gold']} gold and they will think better of you; refuse, and they may march on you.",
+                'text' => "Their army is more than twice yours. Pay {$choice['gold']} gold and they will think better of you; refuse, and they may march on you.".($game->auto_manage ? ' If you do not answer, Auto-manage pays.' : ' If you do not answer, it counts as a refusal.'),
                 'a' => "Pay {$choice['gold']} gold", 'b' => 'Refuse'],
             'callarms' => ['icon' => '📯', 'title' => "{$rivalName} calls you to arms",
                 'text' => 'They are at war with '.($game->empires->firstWhere('id', $choice['enemy'] ?? 0)?->name ?? 'a rival')." and offer {$gold} gold if you declare war too. They will remember a refusal.",

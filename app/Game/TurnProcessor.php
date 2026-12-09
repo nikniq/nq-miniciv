@@ -502,7 +502,12 @@ final class TurnProcessor
         }
         if ($game->choice && ($game->choice['turn'] ?? 0) < $game->turn) {
             $desc = Choices::describe($game, $game->choice);
-            $this->events[] = "{$desc['icon']} {$desc['title']}: you let the matter rest. ".Choices::resolve($game, $player, 'b');
+            // Auto-manage pays an unanswered tribute demand when it can, rather than risk a war.
+            if ($game->auto_manage && $game->choice['kind'] === 'tribute' && $player->gold >= ($game->choice['gold'] ?? 0)) {
+                $this->events[] = "🤖 {$desc['title']}: auto-managed. ".Choices::resolve($game, $player, 'a');
+            } else {
+                $this->events[] = "{$desc['icon']} {$desc['title']}: you let the matter rest. ".Choices::resolve($game, $player, 'b');
+            }
         }
         $rivals = $game->empires->filter(fn ($e) => $e->is_ai && ! $e->eliminated && ! $game->atWar($player->id, $e->id))->values()->all();
         $choice = Choices::draw($game, $player, $rivals);

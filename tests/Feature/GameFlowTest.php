@@ -375,6 +375,20 @@ class GameFlowTest extends TestCase
         $this->assertFalse($game->fresh()->atWar($player->id, $bully->id));
     }
 
+    public function test_auto_manage_pays_an_ignored_tribute_demand(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $player = $game->playerEmpire();
+        $player->update(['gold' => 100]);
+        $bully = $game->empires->firstWhere('is_ai', true);
+        $game->update(['auto_manage' => true, 'choice' => ['kind' => 'tribute', 'turn' => $game->turn - 1, 'city' => $player->cities->first()->id, 'rival' => $bully->id, 'gold' => 40]]);
+
+        $this->actingAs($user)->post(route('games.end-turn', $game));
+        $this->assertTrue(collect($game->fresh()->events)->contains(fn ($e) => str_contains($e, 'auto-managed')));
+        $this->assertFalse($game->fresh()->atWar($player->id, $bully->id));
+    }
+
     public function test_selling_a_building_refunds_gold(): void
     {
         $user = User::factory()->create();
