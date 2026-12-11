@@ -43,7 +43,7 @@
 
     @if ($city && $city->empire_id === $player->id)
         @php $y = $selected['cityYields']; @endphp
-        <div class="city-skyline mt-2 max-h-16 overflow-hidden rounded">{!! $selected['skyline'] !!}</div>
+        <div class="city-skyline mt-2 overflow-hidden rounded">{!! $selected['skyline'] !!}</div>
         @if ($city->buildings)
             <div class="mt-2 flex flex-wrap gap-1">
                 @foreach ($city->buildings as $b)

@@ -359,6 +359,21 @@ class GameFlowTest extends TestCase
         $this->assertGreaterThan($gold, $player->fresh()->gold);
     }
 
+    public function test_colossal_map_with_many_races_and_unique_city_names(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)
+            ->post(route('games.store'), ['empire' => 'Atlantis', 'rivals' => 12, 'size' => 'colossal', 'difficulty' => 'prince', 'trait' => 'none'])
+            ->assertRedirect();
+        $game = Game::with(['empires', 'cities'])->firstOrFail();
+        $this->assertSame(13, $game->empires->count());
+        $this->assertSame(13, $game->empires->pluck('color')->unique()->count());
+        $names = $game->cities->pluck('name');
+        $this->assertSame($names->count(), $names->unique()->count());
+        $this->assertNotContains('Atlantis I', $names->all());
+        $this->actingAs($user)->get(route('games.show', ['game' => $game, 'tile' => $game->cities->first()->tile_id]))->assertOk()->assertSee('size');
+    }
+
     public function test_fire_dilemma_paid_or_ignored(): void
     {
         $user = User::factory()->create();

@@ -1145,19 +1145,28 @@ final class Actions
         return [$grid, $byId];
     }
 
+    /** A name no city in this game has: the empire's own list, then the shared spares, then numbered. */
     private function nextCityName(Empire $empire, Game $game): string
     {
-        $pool = Rules::CITY_NAMES[$empire->name] ?? null;
-        $used = $game->cities->pluck('name')->all();
-        if ($pool) {
-            foreach ($pool as $n) {
-                if (! in_array($n, $used, true)) {
-                    return $n;
-                }
+        $used = array_flip(\App\Models\City::where('game_id', $game->id)->pluck('name')->all());
+        foreach (Rules::CITY_NAMES[$empire->name] ?? [] as $n) {
+            if (! isset($used[$n])) {
+                return $n;
             }
         }
-        $n = $empire->cities->count() + 1;
-
-        return $empire->name.' '.['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][min($n, 10) - 1];
+        $spares = Rules::SPARE_CITY_NAMES;
+        $start = crc32($empire->name.$game->id) % count($spares);
+        for ($i = 0; $i < count($spares); $i++) {
+            $n = $spares[($start + $i) % count($spares)];
+            if (! isset($used[$n])) {
+                return $n;
+            }
+        }
+        for ($i = 2; ; $i++) {
+            $n = 'New '.$empire->name.' '.$i;
+            if (! isset($used[$n])) {
+                return $n;
+            }
+        }
     }
 }

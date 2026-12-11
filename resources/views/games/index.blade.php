@@ -78,7 +78,7 @@
                     <label class="block text-sm">
                         <span class="text-stone-300">Rivals</span>
                         <select name="rivals" class="mt-1 w-full rounded border border-stone-700 bg-stone-900 px-3 py-2 focus:border-amber-500 focus:outline-none">
-                            @foreach ([1, 2, 3, 4, 5, 6, 7] as $n)
+                            @foreach (range(1, \App\Game\Rules::MAX_RIVALS) as $n)
                                 <option value="{{ $n }}" @selected(old('rivals', 2) == $n)>{{ $n }}</option>
                             @endforeach
                         </select>

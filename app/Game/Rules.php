@@ -31,8 +31,10 @@ final class Rules
         'small' => ['name' => 'Small', 'width' => 20, 'height' => 13, 'max_rivals' => 2],
         'normal' => ['name' => 'Normal', 'width' => 30, 'height' => 20, 'max_rivals' => 4],
         'large' => ['name' => 'Large', 'width' => 40, 'height' => 26, 'max_rivals' => 6],
-        'huge' => ['name' => 'Huge', 'width' => 52, 'height' => 34, 'max_rivals' => 7],
-        'giant' => ['name' => 'Giant world', 'width' => 72, 'height' => 46, 'max_rivals' => 7],
+        'huge' => ['name' => 'Huge', 'width' => 52, 'height' => 34, 'max_rivals' => 8],
+        'giant' => ['name' => 'Giant world', 'width' => 72, 'height' => 46, 'max_rivals' => 10],
+        'colossal' => ['name' => 'Colossal world', 'width' => 90, 'height' => 58, 'max_rivals' => 12],
+        'titan' => ['name' => 'Titan world', 'width' => 110, 'height' => 70, 'max_rivals' => 15],
     ];
 
     /** River bonus on land tiles; deserts by a river become flood plains. */
@@ -309,7 +311,11 @@ final class Rules
         'exploration' => ['name' => 'Exploration', 'cost' => 360, 'requires' => ['navigation', 'economics'], 'bonus' => [], 'unlocks' => 'Grand Expedition (science victory)'],
     ];
 
-    public const EMPIRE_NAMES = ['Rome', 'Egypt', 'Babylon', 'Carthage', 'Persia', 'Athens', 'Maurya', 'Han'];
+    public const EMPIRE_NAMES = ['Rome', 'Egypt', 'Babylon', 'Carthage', 'Persia', 'Athens', 'Maurya', 'Han',
+        'Aztecs', 'Inca', 'Maya', 'Mali', 'Norse', 'Mongols', 'Japan', 'Khmer', 'Celts', 'Zulu', 'Byzantium', 'Ottomans'];
+
+    /** Most rivals any map allows. */
+    public const MAX_RIVALS = 15;
 
     /**
      * AI personalities by empire name. aggression scales the superiority a
@@ -325,6 +331,18 @@ final class Rules
         'Athens' => ['trait' => 'Cultured', 'aggression' => 2.3, 'expansion' => 0, 'wonder_pop' => 4, 'army' => 0, 'blurb' => 'Pursues culture and its border pressure.'],
         'Maurya' => ['trait' => 'Peaceful', 'aggression' => 3.0, 'expansion' => 1, 'wonder_pop' => 4, 'army' => -2, 'blurb' => 'Avoids war unless provoked.'],
         'Han' => ['trait' => 'Balanced', 'aggression' => 1.9, 'expansion' => 1, 'wonder_pop' => 4, 'army' => 1, 'blurb' => 'A little of everything.'],
+        'Aztecs' => ['trait' => 'Conqueror', 'aggression' => 1.3, 'expansion' => 1, 'wonder_pop' => 5, 'army' => 3, 'blurb' => 'Fierce and hungry for captives; attacks early.'],
+        'Inca' => ['trait' => 'Builder', 'aggression' => 2.3, 'expansion' => 1, 'wonder_pop' => 4, 'army' => 0, 'blurb' => 'Terraces the hills and raises great works.'],
+        'Maya' => ['trait' => 'Scholar', 'aggression' => 2.1, 'expansion' => 1, 'wonder_pop' => 4, 'army' => 0, 'blurb' => 'Star-gazers who chase knowledge.'],
+        'Mali' => ['trait' => 'Merchant', 'aggression' => 2.7, 'expansion' => 1, 'wonder_pop' => 5, 'army' => -1, 'blurb' => 'Rich in gold and fond of trade.'],
+        'Norse' => ['trait' => 'Conqueror', 'aggression' => 1.5, 'expansion' => 2, 'wonder_pop' => 6, 'army' => 3, 'blurb' => 'Raiders who settle wherever they land.'],
+        'Mongols' => ['trait' => 'Conqueror', 'aggression' => 1.2, 'expansion' => 2, 'wonder_pop' => 7, 'army' => 4, 'blurb' => 'Riders who sweep over the weak.'],
+        'Japan' => ['trait' => 'Balanced', 'aggression' => 1.8, 'expansion' => 0, 'wonder_pop' => 4, 'army' => 2, 'blurb' => 'Disciplined; strong in war and craft.'],
+        'Khmer' => ['trait' => 'Builder', 'aggression' => 2.5, 'expansion' => 1, 'wonder_pop' => 3, 'army' => -1, 'blurb' => 'Temple builders of vast cities.'],
+        'Celts' => ['trait' => 'Cultured', 'aggression' => 2.0, 'expansion' => 2, 'wonder_pop' => 5, 'army' => 1, 'blurb' => 'Bards and warriors spread across the land.'],
+        'Zulu' => ['trait' => 'Conqueror', 'aggression' => 1.4, 'expansion' => 1, 'wonder_pop' => 6, 'army' => 3, 'blurb' => 'Drilled regiments that strike hard.'],
+        'Byzantium' => ['trait' => 'Cultured', 'aggression' => 2.2, 'expansion' => 0, 'wonder_pop' => 4, 'army' => 1, 'blurb' => 'A gilded court with long memories.'],
+        'Ottomans' => ['trait' => 'Expansionist', 'aggression' => 1.8, 'expansion' => 2, 'wonder_pop' => 5, 'army' => 2, 'blurb' => 'Grows by the sword and the settler.'],
     ];
 
     public static function personality(string $name): array
@@ -550,7 +568,8 @@ final class Rules
     public const RAID_MIN_ARMY = 3;
 
     /** A crest glyph per empire; unknown names get one from the pool. */
-    public const CRESTS = ['Rome' => '🦅', 'Egypt' => '𓂀', 'Babylon' => '🦁', 'Carthage' => '🐘', 'Persia' => '🪶', 'Athens' => '🦉', 'Maurya' => '☸', 'Han' => '🐉'];
+    public const CRESTS = ['Rome' => '🦅', 'Egypt' => '𓂀', 'Babylon' => '🦁', 'Carthage' => '🐘', 'Persia' => '🪶', 'Athens' => '🦉', 'Maurya' => '☸', 'Han' => '🐉',
+        'Aztecs' => '🐍', 'Inca' => '☀', 'Maya' => '🌽', 'Mali' => '🪙', 'Norse' => '⛵', 'Mongols' => '🏹', 'Japan' => '🌸', 'Khmer' => '🪷', 'Celts' => '☘', 'Zulu' => '🛡', 'Byzantium' => '☦', 'Ottomans' => '☪'];
 
     public const CREST_POOL = ['⚜', '🐺', '🐂', '🦌', '🐎', '🌞', '🌙', '⚡'];
 
@@ -575,18 +594,39 @@ final class Rules
         };
     }
 
+    /** City names per empire. Every name in every list is unique across all lists. */
     public const CITY_NAMES = [
-        'Rome' => ['Roma', 'Antium', 'Cumae', 'Neapolis', 'Ravenna', 'Arretium', 'Mediolanum'],
-        'Egypt' => ['Thebes', 'Memphis', 'Heliopolis', 'Elephantine', 'Alexandria', 'Pi-Ramesses'],
-        'Babylon' => ['Babylon', 'Ur', 'Nippur', 'Akkad', 'Eridu', 'Lagash'],
-        'Carthage' => ['Carthage', 'Utica', 'Hippo', 'Leptis', 'Gades', 'Saguntum'],
-        'Persia' => ['Persepolis', 'Pasargadae', 'Susa', 'Ecbatana', 'Tarsus', 'Gordium'],
-        'Athens' => ['Athens', 'Sparta', 'Corinth', 'Argos', 'Thebes', 'Delphi'],
-        'Maurya' => ['Pataliputra', 'Taxila', 'Ujjain', 'Mathura', 'Kausambi'],
-        'Han' => ['Chang\'an', 'Luoyang', 'Chengdu', 'Nanjing', 'Guangzhou'],
+        'Rome' => ['Roma', 'Antium', 'Cumae', 'Neapolis', 'Ravenna', 'Arretium', 'Mediolanum', 'Capua', 'Ostia', 'Verona', 'Aquileia', 'Brundisium', 'Pompeii', 'Tarentum', 'Florentia', 'Genua'],
+        'Egypt' => ['Thebes', 'Memphis', 'Heliopolis', 'Elephantine', 'Alexandria', 'Pi-Ramesses', 'Abydos', 'Giza', 'Amarna', 'Edfu', 'Kom Ombo', 'Saqqara', 'Avaris', 'Bubastis', 'Tanis', 'Dendera'],
+        'Babylon' => ['Babylon', 'Ur', 'Nippur', 'Akkad', 'Eridu', 'Lagash', 'Uruk', 'Kish', 'Isin', 'Larsa', 'Sippar', 'Borsippa', 'Mari', 'Umma', 'Kutha', 'Dilbat'],
+        'Carthage' => ['Carthage', 'Utica', 'Hippo', 'Leptis', 'Gades', 'Saguntum', 'Motya', 'Panormus', 'Kerkouane', 'Hadrumetum', 'Thapsus', 'Lixus', 'Tharros', 'Nora', 'Malaca', 'Ibossim'],
+        'Persia' => ['Persepolis', 'Pasargadae', 'Susa', 'Ecbatana', 'Tarsus', 'Gordium', 'Bactra', 'Sardis', 'Rhagae', 'Hamadan', 'Nishapur', 'Arbela', 'Marakanda', 'Ctesiphon', 'Gabae', 'Zranka'],
+        'Athens' => ['Athens', 'Sparta', 'Corinth', 'Argos', 'Delphi', 'Megara', 'Olympia', 'Rhodes', 'Miletus', 'Ephesus', 'Syracuse', 'Knossos', 'Eretria', 'Thessalonica', 'Mycenae', 'Chalcis'],
+        'Maurya' => ['Pataliputra', 'Taxila', 'Ujjain', 'Mathura', 'Kausambi', 'Vidisha', 'Tosali', 'Suvarnagiri', 'Sanchi', 'Varanasi', 'Kalinga', 'Rajagriha', 'Sravasti', 'Vaishali', 'Bharuch', 'Pundra'],
+        'Han' => ['Chang\'an', 'Luoyang', 'Chengdu', 'Nanjing', 'Guangzhou', 'Linzi', 'Handan', 'Wancheng', 'Xiangyang', 'Jiangling', 'Kaifeng', 'Dunhuang', 'Wuwei', 'Hefei', 'Changsha', 'Jinyang'],
+        'Aztecs' => ['Tenochtitlan', 'Texcoco', 'Tlacopan', 'Tlatelolco', 'Xochimilco', 'Coyoacan', 'Chalco', 'Cholula', 'Tula', 'Azcapotzalco', 'Iztapalapa', 'Culhuacan', 'Malinalco', 'Huexotla', 'Teotihuacan', 'Tepeaca'],
+        'Inca' => ['Cusco', 'Machu Llacta', 'Vilcabamba', 'Ollantaytambo', 'Quito', 'Cajamarca', 'Pisac', 'Huanuco', 'Tumbes', 'Vitcos', 'Choquequirao', 'Hatun Xauxa', 'Tomebamba', 'Pachacamac', 'Sacsayhuaman', 'Chinchero'],
+        'Maya' => ['Tikal', 'Palenque', 'Copan', 'Calakmul', 'Chichen Itza', 'Uxmal', 'Caracol', 'Mayapan', 'Yaxchilan', 'Bonampak', 'Tulum', 'Coba', 'Piedras Negras', 'Quirigua', 'Dzibilchaltun', 'Altun Ha'],
+        'Mali' => ['Niani', 'Timbuktu', 'Djenne', 'Gao', 'Walata', 'Kangaba', 'Taghaza', 'Koumbi Saleh', 'Mopti', 'Segou', 'Tadmekka', 'Kukiya', 'Dia', 'Kirina', 'Takedda', 'Bamako'],
+        'Norse' => ['Trondheim', 'Uppsala', 'Hedeby', 'Birka', 'Kaupang', 'Ribe', 'Roskilde', 'Bergen', 'Sigtuna', 'Jorvik', 'Dyflin', 'Reykjavik', 'Stavanger', 'Lund', 'Visby', 'Aarhus'],
+        'Mongols' => ['Karakorum', 'Khanbaliq', 'Sarai', 'Avarga', 'Kharkhorin', 'Almaliq', 'Shangdu', 'Kara-Khoto', 'Olon Sume', 'Bulagan', 'Delgerkhaan', 'Erdene Zuu', 'Khovd', 'Uliastai', 'Kherlen', 'Tsetserleg'],
+        'Japan' => ['Kyoto', 'Nara', 'Edo', 'Osaka', 'Kamakura', 'Nagoya', 'Sendai', 'Hiroshima', 'Kagoshima', 'Sakai', 'Nagasaki', 'Kanazawa', 'Hakata', 'Himeji', 'Matsue', 'Kumamoto'],
+        'Khmer' => ['Yasodharapura', 'Hariharalaya', 'Angkor Thom', 'Koh Ker', 'Banteay Srei', 'Sambor', 'Phimai', 'Preah Khan', 'Lopburi', 'Vyadhapura', 'Banteay Chhmar', 'Beng Mealea', 'Isanapura', 'Mahendraparvata', 'Wat Phu', 'Longvek'],
+        'Celts' => ['Bibracte', 'Alesia', 'Gergovia', 'Camulodunum', 'Lutetia', 'Vindobona', 'Manching', 'Avaricum', 'Cenabum', 'Durocortorum', 'Emain Macha', 'Tara', 'Dun Aengus', 'Noviodunum', 'Lugdunum', 'Mediolanon'],
+        'Zulu' => ['Ulundi', 'Bulawayo', 'Gibixhegu', 'Nobamba', 'Dukuza', 'Kwahlomo', 'Ondini', 'Mgungundlovu', 'Isandlwana', 'Nodwengu', 'Ekuphumuleni', 'Esikhawini', 'Mahlabatini', 'Nongoma', 'Eshowe', 'Hlobane'],
+        'Byzantium' => ['Constantinople', 'Nicaea', 'Trebizond', 'Antioch', 'Smyrna', 'Mystras', 'Thessaly', 'Dyrrachium', 'Nicomedia', 'Chalcedon', 'Edessa', 'Cherson', 'Adrianople', 'Amorium', 'Caesarea', 'Philadelphia'],
+        'Ottomans' => ['Bursa', 'Edirne', 'Konya', 'Izmir', 'Ankara', 'Sivas', 'Kayseri', 'Iznik', 'Sogut', 'Manisa', 'Erzurum', 'Trabzon', 'Diyarbakir', 'Gallipoli', 'Bolu', 'Amasya'],
     ];
 
-    public const COLORS = ['#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#22c55e', '#f97316', '#a3e635'];
+    /** Names for the cities of empires without a list of their own, or that have used theirs up. */
+    public const SPARE_CITY_NAMES = ['Ashford', 'Brightwater', 'Coldharbour', 'Dunmere', 'Eastwatch', 'Fairhaven', 'Glenrock', 'Highmoor', 'Ironvale', 'Juniper Hollow',
+        'Kingsbridge', 'Larkspur', 'Millbrook', 'Northmarch', 'Oakenshield', 'Pinecrest', 'Queensport', 'Redcliff', 'Stonefield', 'Thornbury',
+        'Upland', 'Valemont', 'Westmere', 'Yarrowdale', 'Amberlea', 'Blackwood', 'Copperhill', 'Deepford', 'Elmstead', 'Foxhollow',
+        'Greywater', 'Hawksmoor', 'Ivybridge', 'Kestrel Point', 'Lowmarsh', 'Moonfall', 'Newhaven', 'Oldcastle', 'Puddingstone', 'Ravenscar',
+        'Silverdale', 'Tidewater', 'Umberfield', 'Windholm', 'Brackenridge', 'Cindertop', 'Dawnmere', 'Emberly', 'Frostgate', 'Goldcrest'];
+
+    public const COLORS = ['#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#22c55e', '#f97316', '#a3e635',
+        '#3b82f6', '#14b8a6', '#e879f9', '#facc15', '#f43f5e', '#84cc16', '#0ea5e9', '#c084fc'];
 
     /** Border radius (squared Euclidean) unlocked at each culture level. */
     public const BORDER_LEVELS = [0 => 2, 15 => 5, 50 => 10];

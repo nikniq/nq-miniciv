@@ -116,5 +116,5 @@ aside section.foldable.folded > :first-child h2::after, aside section.foldable.f
 }
 .side-tabs .side-map-btn { color: var(--color-sky-300); }
 /* City skyline: a banner, not a poster. */
-.city-skyline svg { width: 100%; height: auto; max-height: 4rem; object-fit: cover; }
+.city-skyline svg { width: 100%; height: auto; max-height: 9rem; object-fit: cover; }
 @media (min-width: 1024px) { .side-tabs .side-map-btn { display: none; } }
