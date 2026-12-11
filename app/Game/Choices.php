@@ -16,7 +16,7 @@ final class Choices
 {
     public const CHANCE = 9; // percent per turn when nothing is pending
 
-    public const KINDS = ['envoy', 'caravan', 'prophet', 'mercenaries', 'plague', 'refugees'];
+    public const KINDS = ['envoy', 'caravan', 'prophet', 'mercenaries', 'plague', 'refugees', 'fire', 'ruins'];
 
     /** Draw a dilemma for the player, if the dice say so. Returns the pending choice or null. */
     public static function draw(Game $game, Empire $player, array $rivals): ?array
@@ -85,6 +85,9 @@ final class Choices
         if ($kind === 'plague' && ($city->population < 3 || $city->has('aqueduct'))) {
             $kind = 'caravan';
         }
+        if ($kind === 'fire' && $city->production_stored < 10) {
+            $kind = 'ruins';
+        }
         $rival = $rivals ? $rivals[mt_rand(0, count($rivals) - 1)] : null;
 
         return ['kind' => $kind, 'turn' => $game->turn, 'city' => $city->id, 'rival' => $rival?->id];
@@ -130,6 +133,12 @@ final class Choices
             'refugees' => ['icon' => '🏃', 'title' => "Refugees at the gates of {$cityName}",
                 'text' => 'Families fleeing war ask for shelter. Feeding them will strain the city.',
                 'a' => 'Take them in (+1 population, −'.(2 * $gold).' food stored)', 'b' => "Turn them away (+{$gold} gold from their valuables)"],
+            'fire' => ['icon' => '🔥', 'title' => "Fire in {$cityName}",
+                'text' => 'Flames leap through the workshops, and the half-finished work in the yards is at risk.',
+                'a' => "Pay {$gold} gold for bucket brigades (nothing lost)", 'b' => 'Let it burn out (lose half the production stored)'],
+            'ruins' => ['icon' => '🏛️', 'title' => "Ruins unearthed near {$cityName}",
+                'text' => 'Farmers have struck the walls of a forgotten city. Scholars beg to study it; traders want the relics.',
+                'a' => 'Study the ruins (+'.(2 * $gold).' science)', 'b' => 'Sell the relics (+'.(int) round($gold * 1.5).' gold)'],
             default => ['icon' => '❔', 'title' => 'A decision', 'text' => '', 'a' => 'Yes', 'b' => 'No'],
         };
     }
@@ -146,7 +155,7 @@ final class Choices
         $rival = $choice['rival'] ? $game->empires->firstWhere('id', $choice['rival']) : null;
         $gold = self::goldScale($game);
         $a = $option === 'a';
-        if ($a && in_array($choice['kind'], ['envoy', 'caravan', 'mercenaries'], true) && $player->gold < $gold) {
+        if ($a && in_array($choice['kind'], ['envoy', 'caravan', 'mercenaries', 'fire'], true) && $player->gold < $gold) {
             throw new InvalidArgumentException("You need {$gold} gold for that.");
         }
         $line = match ($choice['kind']) {
@@ -306,6 +315,29 @@ final class Choices
                     $player->gold += $gold;
 
                     return 'The gates stay shut. The guards keep what the refugees could not carry.';
+                })(),
+            'fire' => $a
+                ? (function () use ($player, $city, $gold) {
+                    $player->gold -= $gold;
+
+                    return "Bucket brigades save the yards of {$city->name}.";
+                })()
+                : (function () use ($city) {
+                    $lost = intdiv($city->production_stored, 2);
+                    $city->production_stored -= $lost;
+
+                    return "The fire in {$city->name} burns out, taking {$lost} production with it.";
+                })(),
+            'ruins' => $a
+                ? (function () use ($player, $gold) {
+                    $player->research_progress += 2 * $gold;
+
+                    return 'Scholars decipher the ruins and learn from the ancients.';
+                })()
+                : (function () use ($player, $gold) {
+                    $player->gold += (int) round($gold * 1.5);
+
+                    return 'The relics fetch a fine price in the markets.';
                 })(),
             default => 'Done.',
         };

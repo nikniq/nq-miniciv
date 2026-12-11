@@ -359,6 +359,43 @@ class GameFlowTest extends TestCase
         $this->assertGreaterThan($gold, $player->fresh()->gold);
     }
 
+    public function test_fire_dilemma_paid_or_ignored(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $player = $game->playerEmpire();
+        $player->update(['gold' => 100]);
+        $city = $player->cities->first();
+        $city->update(['production_stored' => 30]);
+        $game->choice = ['kind' => 'fire', 'turn' => $game->turn, 'city' => $city->id, 'rival' => null];
+        $game->save();
+
+        $this->actingAs($user)->get(route('games.show', $game))->assertSee('Fire in');
+        $this->actingAs($user)->post(route('games.choose', $game), ['option' => 'a'])->assertSessionHas('status');
+        $this->assertSame(30, $city->fresh()->production_stored);
+        $this->assertLessThan(100, $player->fresh()->gold);
+
+        $game = $game->fresh();
+        $game->choice = ['kind' => 'fire', 'turn' => $game->turn, 'city' => $city->id, 'rival' => null];
+        $game->save();
+        $this->actingAs($user)->post(route('games.choose', $game), ['option' => 'b'])->assertSessionHas('status');
+        $this->assertSame(15, $city->fresh()->production_stored);
+    }
+
+    public function test_ruins_dilemma_sells_relics(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $player = $game->playerEmpire();
+        $gold = $player->gold;
+        $game->choice = ['kind' => 'ruins', 'turn' => $game->turn, 'city' => $player->cities->first()->id, 'rival' => null];
+        $game->save();
+
+        $this->actingAs($user)->get(route('games.show', $game))->assertSee('Ruins unearthed');
+        $this->actingAs($user)->post(route('games.choose', $game), ['option' => 'b'])->assertSessionHas('status');
+        $this->assertGreaterThan($gold, $player->fresh()->gold);
+    }
+
     public function test_a_strong_rival_demands_tribute(): void
     {
         $user = User::factory()->create();
