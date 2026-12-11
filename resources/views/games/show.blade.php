@@ -103,7 +103,7 @@
 
 {{-- Turn toasts: what happened last turn, dismissible, newest first --}}
 @if ($toasts->isNotEmpty() && $game->isActive())
-    <div id="toasts" class="pointer-events-none fixed bottom-4 right-4 z-40 flex w-80 max-w-[90vw] flex-col gap-2">
+    <div id="toasts" class="pointer-events-none fixed bottom-20 right-4 z-40 flex w-80 max-w-[90vw] flex-col gap-2">
         @foreach ($toasts->take(6) as $i => $t)
             @php
                 $style = ['war' => 'border-red-700 bg-red-950/90 text-red-100', 'bad' => 'border-orange-700 bg-orange-950/90 text-orange-100', 'great' => 'border-amber-600 bg-amber-950/90 text-amber-100', 'attention' => 'border-sky-700 bg-sky-950/90 text-sky-100', 'info' => 'border-stone-700 bg-stone-900/90 text-stone-200'][$t['kind']];
@@ -159,12 +159,12 @@
             </form>
             @php $turnWarn = collect([$researchUnset ? 'No research selected' : null, $settlersWaiting ? 'Settlers waiting to found a city' : null, $idleCities->isNotEmpty() ? 'Cities idling on Wealth' : null, $player->canAdoptPolicy() ? 'A policy is ready to adopt' : null, $pantheonReady ? 'A pantheon is ready to choose' : null])->filter()->values(); if ($game->auto_manage) { $turnWarn = $turnWarn->reject(fn ($w) => \App\Game\Autopilot::handles($w))->values(); } @endphp
             <form method="POST" action="{{ route('games.end-turn', $game) }}" id="end-turn-form"
-                  class="relative" data-warn="{{ $turnWarn->toJson() }}">
+                  class="fixed bottom-4 right-4 z-50" data-warn="{{ $turnWarn->toJson() }}">
                 @csrf
                 <input type="hidden" name="tile" value="{{ $selTile?->id }}" class="selected-tile-input">
                 <input type="hidden" name="turn" value="{{ $game->turn }}">
-                <button class="end-turn-btn rounded bg-amber-500 px-5 py-1.5 font-semibold text-stone-950 shadow hover:bg-amber-400" title="{{ $turnWarn->isEmpty() ? 'End turn (Enter)' : 'Before you end the turn: '.$turnWarn->join('; ') }}">End turn ▶@if ($turnWarn->isNotEmpty())<span class="ml-1.5 rounded-full bg-stone-950/80 px-1.5 text-xs text-amber-300" aria-label="{{ $turnWarn->count() }} things waiting">{{ $turnWarn->count() }}</span>@endif</button>
-                <div class="end-turn-warn absolute right-0 top-full z-40 mt-2 hidden w-64 rounded-lg border border-amber-700 bg-stone-900 p-3 text-xs text-stone-200 shadow-xl shadow-black/50" role="alert">
+                <button class="end-turn-btn relative h-12 w-40 rounded-lg bg-amber-500 text-base font-semibold shadow-lg shadow-black/50 ring-2 ring-stone-950 text-stone-950 hover:bg-amber-400" title="{{ $turnWarn->isEmpty() ? 'End turn (Enter)' : 'Before you end the turn: '.$turnWarn->join('; ') }}">End turn ▶@if ($turnWarn->isNotEmpty())<span class="absolute -right-2 -top-2 rounded-full bg-stone-950 px-1.5 text-xs text-amber-300 ring-1 ring-amber-500" aria-label="{{ $turnWarn->count() }} things waiting">{{ $turnWarn->count() }}</span>@endif</button>
+                <div class="end-turn-warn absolute bottom-full right-0 z-40 mb-2 hidden w-64 rounded-lg border border-amber-700 bg-stone-900 p-3 text-xs text-stone-200 shadow-xl shadow-black/50" role="alert">
                     <p class="font-semibold text-amber-300">Still to do this turn:</p>
                     <ul class="mt-1 list-inside list-disc space-y-0.5">@foreach ($turnWarn as $w)<li>{{ $w }}</li>@endforeach</ul>
                     <p class="mt-2 text-stone-400">Press <b class="text-stone-200">End turn</b> again to end it anyway.</p>
@@ -799,4 +799,5 @@
         <dt><kbd class="rounded border border-stone-600 px-1.5">?</kbd></dt><dd>This list</dd>
     </dl>
 </dialog>
+@if ($game->isActive())<div class="h-20" aria-hidden="true"></div>@endif
 @endsection
