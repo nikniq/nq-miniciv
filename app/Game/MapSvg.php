@@ -93,6 +93,28 @@ final class MapSvg
                 $out[] = $this->terrainTile($t, $s);
             }
         }
+        // Soften the seams between different land types: each tile takes a faded
+        // strip of its neighbour's colour along the shared edge.
+        $blend = [];
+        foreach ($tiles as $t) {
+            if (! $t->isLand() || $this->fogged($t)) {
+                continue;
+            }
+            foreach ([[1, 0], [0, 1]] as [$dx, $dy]) {
+                $n = $this->grid[$t->y + $dy][$t->x + $dx] ?? null;
+                if (! $n || ! $n->isLand() || $this->fogged($n) || $n->terrain === $t->terrain) {
+                    continue;
+                }
+                $ex = ($t->x + $dx) * $s;
+                $ey = ($t->y + $dy) * $s;
+                $b = 7;
+                $blend[self::PALETTE[$n->terrain]][] = $dx ? "M$ex {$ey}h-{$b}v{$s}h{$b}z" : "M$ex {$ey}v-{$b}h{$s}v{$b}z";
+                $blend[self::PALETTE[$t->terrain]][] = $dx ? "M$ex {$ey}h{$b}v{$s}h-{$b}z" : "M$ex {$ey}v{$b}h{$s}v-{$b}z";
+            }
+        }
+        foreach ($blend as $colour => $paths) {
+            $out[] = '<path d="'.implode('', $paths).'" fill="'.$colour.'" opacity="0.45" style="pointer-events:none"/>';
+        }
         foreach ($tiles as $t) {
             if ($this->fogged($t)) {
                 $out[] = sprintf('<rect x="%d" y="%d" width="%d" height="%d" fill="url(#fogp)"/>', $t->x * $s, $t->y * $s, $s, $s);
@@ -504,15 +526,25 @@ final class MapSvg
                 $detail .= sprintf('<use href="#wave" x="%d" y="%d" opacity="0.3" class="wave w%d"/>', $x + 18, $y + 30, ($k + 1) % 3);
             }
         } else {
-            $detail = match ($terrain) {
-                'forest' => sprintf('<use href="#trees" x="%d" y="%d"/>', $x, $y),
-                'hills' => sprintf('<use href="#hills" x="%d" y="%d"/>', $x, $y),
-                'mountain' => sprintf('<use href="#peak" x="%d" y="%d"/>', $x, $y),
-                'desert' => sprintf('<use href="#dunes" x="%d" y="%d"/>', $x, $y),
-                'grassland' => sprintf('<use href="#grass" x="%d" y="%d"/>', $x, $y),
-                'plains' => sprintf('<use href="#plain" x="%d" y="%d"/>', $x, $y),
-                default => '',
+            // Each tile picks a variant, a mirror and a small offset from its
+            // coordinates, so forests and ranges stop looking stamped.
+            $hash = ($t->x * 73856093) ^ ($t->y * 19349663);
+            $symbol = match ($terrain) {
+                'forest' => ($hash >> 3) % 3 === 0 ? 'trees2' : 'trees',
+                'hills' => 'hills',
+                'mountain' => ($hash >> 3) % 3 === 0 ? 'peak2' : 'peak',
+                'desert' => 'dunes',
+                'grassland' => 'grass',
+                'plains' => 'plain',
+                default => null,
             };
+            if ($symbol) {
+                $jx = (($hash >> 5) % 5) - 2;
+                $jy = (($hash >> 8) % 5) - 2;
+                $detail = ($hash >> 1) % 2
+                    ? sprintf('<use href="#%s" transform="translate(%d %d) scale(-1 1)"/>', $symbol, $x + $s + $jx, $y + $jy)
+                    : sprintf('<use href="#%s" x="%d" y="%d"/>', $symbol, $x + $jx, $y + $jy);
+            }
         }
 
         return sprintf('<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>%s', $x, $y, $s, $s, $fill, $detail);
@@ -585,6 +617,21 @@ final class MapSvg
       <rect x="29" y="18" width="1.6" height="3" fill="#4a3220" stroke="none"/><path d="M25 19 l5 -10 l5 10 z" fill="#1f5a24"/><path d="M26.5 14 l3.5 -7 l3.5 7 z" fill="#2f7d33"/>
       <path d="M6 36 l4 -7 l4 7 z" fill="#1f5a24"/>
     </g>
+  </symbol>
+  <symbol id="trees2" viewBox="0 0 44 44" width="44" height="44">
+    <g stroke="#14361a" stroke-width="0.6">
+      <rect x="13.2" y="27" width="1.8" height="6" fill="#4a3220" stroke="none"/><circle cx="14" cy="23" r="6.5" fill="#2b6b2a"/><circle cx="12" cy="21" r="3" fill="#3f8f3a" stroke="none"/>
+      <rect x="28.2" y="31" width="1.8" height="6" fill="#4a3220" stroke="none"/><circle cx="29" cy="27" r="6" fill="#255f26"/><circle cx="27.2" cy="25" r="2.6" fill="#3a8536" stroke="none"/>
+      <rect x="27.3" y="16" width="1.5" height="4" fill="#4a3220" stroke="none"/><circle cx="28" cy="12.5" r="4.8" fill="#2f7330"/><circle cx="26.8" cy="11" r="2" fill="#469a40" stroke="none"/>
+      <circle cx="9" cy="35" r="3.5" fill="#22562a"/>
+    </g>
+  </symbol>
+  <symbol id="peak2" viewBox="0 0 44 44" width="44" height="44">
+    <path d="M24 37 L33 22 L42 37 Z" fill="#5f5953" stroke="#2f2b28" stroke-width="1"/>
+    <path d="M2 37 L19 7 L34 37 Z" fill="#6b645d" stroke="#2f2b28" stroke-width="1"/>
+    <path d="M19 7 L34 37 L19 37 Z" fill="#4a443f" opacity="0.7"/>
+    <path d="M19 7 L24.5 17 L21 15.5 L19 18 L16.5 15 L13.8 16.4 Z" fill="#f4f1ea"/>
+    <path d="M33 22 L35.5 26 L33 25 L31 26.5 Z" fill="#e7e5e4"/>
   </symbol>
   <symbol id="hills" viewBox="0 0 44 44" width="44" height="44">
     <path d="M4 32 q9 -14 18 0 z" fill="#a8956f" opacity="0.8"/><path d="M4 32 q9 -14 18 0" fill="none" stroke="#5c4f38" stroke-width="1.5"/>
