@@ -21,7 +21,7 @@ class AdminTest extends TestCase
         $this->get(route('admin.dashboard'))->assertRedirect(route('login'));
 
         $this->actingAs(User::factory()->create());
-        foreach (['admin.dashboard', 'admin.users', 'admin.games'] as $r) {
+        foreach (['admin.dashboard', 'admin.users', 'admin.games', 'admin.cache'] as $r) {
             $this->get(route($r))->assertForbidden();
         }
         $this->get(route('games.index'))->assertDontSee('🛡️ Admin');
@@ -31,7 +31,7 @@ class AdminTest extends TestCase
         $this->get(route('admin.dashboard'))->assertForbidden();
 
         $this->actingAs($this->admin());
-        foreach (['admin.dashboard', 'admin.users', 'admin.games'] as $r) {
+        foreach (['admin.dashboard', 'admin.users', 'admin.games', 'admin.cache'] as $r) {
             $this->get(route($r))->assertOk();
         }
         $this->get(route('games.index'))->assertSee('🛡️ Admin');
@@ -86,5 +86,20 @@ class AdminTest extends TestCase
         config(['auth.admin_emails' => ['ops@example.com', 'later@example.com']]);
         $this->artisan('admin:sync')->expectsOutputToContain('not yet registered: later@example.com')->assertSuccessful();
         $this->assertTrue($u->fresh()->isAdmin());
+    }
+
+    public function test_admin_can_monitor_and_manage_the_cache(): void
+    {
+        config(['cache.default' => 'database']);
+        \Illuminate\Support\Facades\Cache::put('watch-me', str_repeat('x', 100), 600);
+        $this->actingAs($this->admin());
+
+        $this->get(route('admin.cache'))->assertOk()->assertSee('watch-me')->assertSee('Health');
+
+        $this->post(route('admin.cache.forget'), ['key' => 'watch-me'])->assertRedirect();
+        $this->assertFalse(\Illuminate\Support\Facades\Cache::has('watch-me'));
+
+        $this->post(route('admin.cache.purge'))->assertSessionHas('status');
+        $this->post(route('admin.cache.clear'), ['what' => 'app'])->assertSessionHas('status', 'Application cache flushed.');
     }
 }

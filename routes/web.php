@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminCacheController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GameActionController;
@@ -82,4 +83,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/users/{user}/reset-name', [AdminController::class, 'resetName'])->name('users.reset-name');
     Route::delete('/users/{user}', [AdminController::class, 'destroyUser'])->name('users.destroy');
     Route::delete('/games/{game}', [AdminController::class, 'destroyGame'])->name('games.destroy');
+    Route::get('/cache', [AdminCacheController::class, 'index'])->name('cache');
+    Route::post('/cache/forget', [AdminCacheController::class, 'forget'])->name('cache.forget');
+    Route::post('/cache/purge', [AdminCacheController::class, 'purgeExpired'])->name('cache.purge');
+    Route::post('/cache/clear', [AdminCacheController::class, 'clear'])->name('cache.clear');
 });
