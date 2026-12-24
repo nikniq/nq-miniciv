@@ -197,4 +197,30 @@ class AuthTest extends TestCase
         $this->actingAs(User::factory()->create(['name' => 'zeno', 'avatar' => null]));
         $this->get(route('games.index'))->assertOk()->assertSee('Profile menu')->assertSee('>Z</span>', false);
     }
+
+    public function test_players_can_export_and_delete_their_account(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create(['name' => 'Hatshepsut']);
+        $this->actingAs($user)->post(route('games.store'), ['empire' => 'Rome', 'rivals' => 1, 'size' => 'normal', 'difficulty' => 'prince', 'trait' => 'none']);
+        $this->get(route('profile'))->assertSee('Download my data')->assertSee('Delete my account');
+
+        $export = $this->get(route('account.export'))->assertOk()->assertHeader('Content-Disposition');
+        $this->assertSame('Hatshepsut', $export->json('account.nickname'));
+        $this->assertCount(1, $export->json('games'));
+        $this->assertStringNotContainsString($user->password, $export->getContent());
+
+        $this->delete(route('account.destroy'), ['confirm' => 'wrong'])->assertSessionHasErrors('delete');
+        $this->assertNotNull($user->fresh());
+
+        $this->delete(route('account.destroy'), ['confirm' => 'Hatshepsut'])->assertRedirect(route('home'));
+        $this->assertNull($user->fresh());
+        $this->assertSame(0, \App\Models\Game::count());
+        $this->assertGuest();
+
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        $this->actingAs($admin)->delete(route('account.destroy'), ['confirm' => $admin->name])->assertSessionHasErrors('delete');
+        $this->assertNotNull($admin->fresh());
+    }
 }

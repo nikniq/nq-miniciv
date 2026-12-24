@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminCacheController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
@@ -50,6 +51,8 @@ Route::middleware(['auth', 'throttle:play'])->group(function () {
     Route::get('/profile', [GameController::class, 'profile'])->name('profile');
     Route::get('/profile/nickname', [ProfileController::class, 'checkNickname'])->middleware('throttle:60,1')->name('profile.nickname.check');
     Route::put('/profile/nickname', [ProfileController::class, 'updateNickname'])->middleware('throttle:10,1')->name('profile.nickname');
+    Route::get('/profile/export', [AccountController::class, 'export'])->middleware('throttle:5,1')->name('account.export');
+    Route::delete('/profile', [AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('account.destroy');
     Route::post('/games', [GameController::class, 'store'])->name('games.store');
     Route::get('/games/{game}', [GameController::class, 'show'])->name('games.show');
     Route::get('/games/{game}/panel', [GameController::class, 'panel'])->name('games.panel');

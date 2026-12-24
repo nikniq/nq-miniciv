@@ -38,6 +38,27 @@
         </form>
     </section>
 
+    <section class="mt-6 rounded-lg border border-stone-800 bg-stone-900/50 p-4">
+        <h2 class="font-semibold">Your data</h2>
+        <p class="mt-1 text-sm text-stone-400">Download your account details, achievements and a summary of every game as a JSON file.</p>
+        <a href="{{ route('account.export') }}" class="mt-3 inline-block rounded border border-stone-700 px-3 py-1.5 text-sm text-stone-200 hover:bg-stone-800">⬇ Download my data</a>
+
+        <details class="mt-5 rounded border border-red-900/70 bg-red-950/20 p-3" @if ($errors->has('delete')) open @endif>
+            <summary class="cursor-pointer text-sm font-medium text-red-300">Delete my account</summary>
+            <p class="mt-2 text-sm text-stone-400">This permanently deletes your account, every game and your achievements. It cannot be undone.</p>
+            <form method="POST" action="{{ route('account.destroy') }}" class="mt-3">
+                @csrf
+                @method('DELETE')
+                <label for="delete-confirm" class="text-xs text-stone-400">Type your nickname, <b class="text-stone-200">{{ $user->name }}</b>, to confirm</label>
+                <div class="mt-1 flex gap-2">
+                    <input id="delete-confirm" name="confirm" autocomplete="off" required class="min-w-0 flex-1 rounded border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 focus:border-red-500 focus:outline-none">
+                    <button class="rounded bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-600">Delete forever</button>
+                </div>
+                @error('delete')<p class="mt-1 text-xs text-red-400">{{ $message }}</p>@enderror
+            </form>
+        </details>
+    </section>
+
     <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         @foreach (['games' => 'Games', 'finished' => 'Finished', 'wins' => 'Wins', 'best' => 'Best score', 'turns' => 'Turns played'] as $k => $label)
             <div class="rounded-lg border border-stone-800 bg-stone-900/50 p-3 text-center">
