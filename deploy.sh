@@ -250,7 +250,9 @@ fi
 if [ "$LOCK_BEFORE" != "$LOCK_AFTER" ] || [ ! -d vendor ]; then
     if command -v composer >/dev/null 2>&1; then
         say "composer install (lockfile changed)"
-        composer install --no-dev --optimize-autoloader --no-interaction
+        # Quiet on success; print the full log only if it fails.
+        COMPOSER_LOG=$(composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-ansi 2>&1) \
+            || { echo "$COMPOSER_LOG"; false; }
     else
         # Not fatal: the pull has landed and stopping here would also leave the
         # tree un-migrated. Say so loudly instead; verify will catch the rest.
