@@ -69,6 +69,10 @@ final class Autopilot
             $lines[] = 'Policy: '.Rules::POLICIES[reset($added)]['name'].'.';
         }
 
+        foreach ($this->ai->choosePromotions($player) as $key) {
+            $lines[] = 'Promotion: '.Rules::PROMOTIONS[$key]['name'].'.';
+        }
+
         // Cities left on Wealth while a building is available: start the cheapest one.
         $wondersBuilt = $game->cities->flatMap(fn ($c) => array_filter($c->buildings ?? [], fn ($b) => Rules::isWonder($b)))->values()->all();
         foreach ($player->cities as $city) {

@@ -428,6 +428,8 @@ final class Presenter
                 'xp' => (int) $player->veterancy,
                 'nextAt' => $player->nextRankAt(),
                 'upgrades' => $player->upgrades(),
+                'promotions' => $player->promotions ?? [],
+                'promotionsPending' => $player->promotionsPending(),
                 'units' => collect($player->units ?? [])->map(fn ($n, $key) => ['key' => $key, 'n' => $n] + Rules::UNITS[$key])->sortByDesc('strength')->values(),
                 'untracked' => max(0, $player->army - collect($player->units ?? [])->sum(fn ($n, $key) => $n * Rules::UNITS[$key]['strength'])),
                 'garrison' => $player->garrison(),

@@ -127,6 +127,7 @@ final class TurnProcessor
                 $couldAdopt = $empire->canAdoptPolicy();
                 $empire->policy_points += $cultureMade;
                 if ($empire->is_ai) {
+                    $this->ai->choosePromotions($empire);
                     while ($empire->canAdoptPolicy()) {
                         $before = count($empire->policies ?? []);
                         $this->ai->choosePolicy($empire);

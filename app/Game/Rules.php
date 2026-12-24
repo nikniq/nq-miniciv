@@ -393,6 +393,24 @@ final class Rules
     ];
 
     /** Policies each AI personality reaches for first (keyed by personality trait). */
+    /** Army promotions: one is earned at each veterancy rank, kept until the army is destroyed. */
+    public const PROMOTIONS = [
+        'shock' => ['name' => 'Shock Troops', 'icon' => '⚡', 'blurb' => '+20% strength when assaulting a city.'],
+        'bulwark' => ['name' => 'Bulwark', 'icon' => '🛡️', 'blurb' => '+25% garrison strength defending your cities.'],
+        'medics' => ['name' => 'Field Medics', 'icon' => '⛑️', 'blurb' => 'Losses in assaults cut by a third.'],
+        'logistics' => ['name' => 'Logistics', 'icon' => '📦', 'blurb' => 'Army upkeep cut by a third.'],
+        'raiders' => ['name' => 'Raiders', 'icon' => '🔥', 'blurb' => 'Raids loot 50% more gold and cost no strength.'],
+        'hunters' => ['name' => 'Camp Hunters', 'icon' => '🏹', 'blurb' => 'Clearing barbarian camps costs no strength and loots double.'],
+    ];
+
+    public const PROMOTION_FOR_PERSONALITY = [
+        'Conqueror' => ['shock', 'medics', 'raiders'],
+        'Expansionist' => ['hunters', 'bulwark', 'shock'],
+        'Merchant' => ['logistics', 'raiders', 'bulwark'],
+    ];
+
+    public const PROMOTION_DEFAULT = ['bulwark', 'logistics', 'hunters'];
+
     public const POLICY_FOR_PERSONALITY = [
         'Conqueror' => ['honor', 'liberty', 'commerce'],
         'Builder' => ['liberty', 'aesthetics', 'tradition'],

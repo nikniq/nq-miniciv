@@ -261,7 +261,7 @@ final class Actions
     /** Garrison strength a defender spreads over each of its cities. */
     public function garrison(Empire $defender): int
     {
-        return intdiv($defender->strength(), max(1, $defender->cities->count()));
+        return $defender->garrison();
     }
 
     /**
@@ -282,8 +282,10 @@ final class Actions
         $defense = Rules::cityDefense($target, $garrison, Economy::empireEffects($defender)['defense'] ?? 0);
         $eliminated = null;
 
-        if ($attacker->strength() > $defense) {
-            $attacker->loseStrength((int) ceil($defense * 0.8 / (1 + Rules::VETERAN_BONUS * $attacker->rank())));
+        $assault = (int) floor($attacker->strength() * ($attacker->hasPromotion('shock') ? 1.2 : 1));
+        $losses = $attacker->hasPromotion('medics') ? 2 / 3 : 1;
+        if ($assault > $defense) {
+            $attacker->loseStrength((int) ceil($defense * 0.8 * $losses / (1 + Rules::VETERAN_BONUS * $attacker->rank())));
             $defender->loseStrength($garrison);
             $attacker->gainVeterancy(4);
 
@@ -314,7 +316,7 @@ final class Actions
                 'text' => "{$attacker->name} captured {$target->name} from {$defender->name}."];
         }
 
-        $attacker->loseStrength((int) ceil($attacker->army / 2));
+        $attacker->loseStrength((int) ceil($attacker->army / 2 * $losses));
         $defender->loseStrength(min($garrison, intdiv($attacker->army, 3)));
         $attacker->gainVeterancy(1);
         $defender->gainVeterancy(2);
@@ -511,11 +513,13 @@ final class Actions
             throw new InvalidArgumentException($problem);
         }
         $defender = $game->empires->firstWhere('id', $target->empire_id);
-        $gold = min($defender->gold, 10 + 3 * $target->population);
+        $gold = min($defender->gold, (int) floor((10 + 3 * $target->population) * ($attacker->hasPromotion('raiders') ? 1.5 : 1)));
         $defender->gold -= $gold;
         $defender->save();
         $attacker->gold += $gold;
-        $attacker->loseStrength(1);
+        if (! $attacker->hasPromotion('raiders')) {
+            $attacker->loseStrength(1);
+        }
         $attacker->gainVeterancy(1);
         $attacker->save();
         $target->food_stored = 0;
@@ -578,9 +582,12 @@ final class Actions
         if ($problem) {
             throw new InvalidArgumentException($problem);
         }
-        $empire->loseStrength(Rules::CAMP_CLEAR_LOSS);
+        $hunters = $empire->hasPromotion('hunters');
+        if (! $hunters) {
+            $empire->loseStrength(Rules::CAMP_CLEAR_LOSS);
+        }
         $empire->gainVeterancy(2);
-        $loot = 20 + 5 * (($tile->x + $tile->y) % 7);
+        $loot = (20 + 5 * (($tile->x + $tile->y) % 7)) * ($hunters ? 2 : 1);
         $empire->gold += $loot;
         $empire->save();
         $tile->camp = false;
@@ -1038,6 +1045,21 @@ final class Actions
         }
         $empire->policy_points -= $cost;
         $empire->policies = [...($empire->policies ?? []), $policy];
+        $empire->save();
+    }
+
+    public function promote(Empire $empire, string $key): void
+    {
+        if (! isset(Rules::PROMOTIONS[$key])) {
+            throw new InvalidArgumentException('Unknown promotion.');
+        }
+        if ($empire->hasPromotion($key)) {
+            throw new InvalidArgumentException('The army already has '.Rules::PROMOTIONS[$key]['name'].'.');
+        }
+        if ($empire->promotionsPending() < 1) {
+            throw new InvalidArgumentException('The army needs to reach a new rank before it can be promoted again.');
+        }
+        $empire->promotions = [...($empire->promotions ?? []), $key];
         $empire->save();
     }
 

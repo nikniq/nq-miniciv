@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['game_id', 'user_id', 'name', 'color', 'is_ai', 'eliminated', 'gold', 'settlers', 'army', 'units', 'veterancy', 'golden_age_until', 'golden_points', 'great_progress', 'great_people', 'great_count', 'explored', 'government', 'trait', 'belief', 'luxuries', 'policies', 'policy_points', 'anarchy_until', 'captures', 'technologies', 'current_tech', 'research_progress', 'score'])]
+#[Fillable(['game_id', 'user_id', 'name', 'color', 'is_ai', 'eliminated', 'gold', 'settlers', 'army', 'units', 'veterancy', 'golden_age_until', 'golden_points', 'great_progress', 'great_people', 'great_count', 'explored', 'government', 'trait', 'belief', 'luxuries', 'policies', 'policy_points', 'promotions', 'anarchy_until', 'captures', 'technologies', 'current_tech', 'research_progress', 'score'])]
 class Empire extends Model
 {
     protected function casts(): array
@@ -21,6 +21,7 @@ class Empire extends Model
             'great_progress' => 'array',
             'great_people' => 'array',
             'policies' => 'array',
+            'promotions' => 'array',
         ];
     }
 
@@ -93,6 +94,7 @@ class Empire extends Model
         $this->army = $this->unitsStrength() + $untracked;
         if ($this->army === 0) {
             $this->veterancy = 0; // a destroyed army's experience dies with it
+            $this->promotions = [];
         }
     }
 
@@ -109,7 +111,7 @@ class Empire extends Model
     /** Strength stationed in each city: the army spread evenly. */
     public function garrison(): int
     {
-        return intdiv($this->army, max(1, $this->cities->count()));
+        return intdiv((int) floor($this->strength() * ($this->hasPromotion('bulwark') ? 1.25 : 1)), max(1, $this->cities->count()));
     }
 
     public function inAnarchy(int $turn): bool
@@ -145,6 +147,17 @@ class Empire extends Model
     public function strength(): int
     {
         return (int) floor($this->army * (1 + Rules::VETERAN_BONUS * $this->rank()));
+    }
+
+    public function hasPromotion(string $key): bool
+    {
+        return in_array($key, $this->promotions ?? [], true);
+    }
+
+    /** Promotions earned by rank but not yet chosen. */
+    public function promotionsPending(): int
+    {
+        return max(0, $this->rank() - count($this->promotions ?? []));
     }
 
     public function gainVeterancy(int $xp): void

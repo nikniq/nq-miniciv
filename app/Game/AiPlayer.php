@@ -409,6 +409,25 @@ final class AiPlayer
     }
 
     /** Adopt the policy this personality prefers, or the first still open. */
+    /** Pick every promotion the army has earned, by personality. Returns the keys chosen. */
+    public function choosePromotions(Empire $empire): array
+    {
+        $mind = Rules::personality($empire->name);
+        $wanted = array_merge(Rules::PROMOTION_FOR_PERSONALITY[$mind['trait']] ?? Rules::PROMOTION_DEFAULT, array_keys(Rules::PROMOTIONS));
+        $chosen = [];
+        foreach ($wanted as $key) {
+            if ($empire->promotionsPending() < 1) {
+                break;
+            }
+            if (! $empire->hasPromotion($key)) {
+                $this->actions->promote($empire, $key);
+                $chosen[] = $key;
+            }
+        }
+
+        return $chosen;
+    }
+
     public function choosePolicy(Empire $empire): void
     {
         $mind = Rules::personality($empire->name);

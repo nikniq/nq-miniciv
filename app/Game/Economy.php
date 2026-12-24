@@ -213,7 +213,7 @@ final class Economy
             }
         }
         $buildings = intdiv($count, Rules::BUILDINGS_PER_GOLD);
-        $army = (int) ceil($empire->army / Rules::ARMY_PER_GOLD / ($empire->trait === 'militaristic' ? 2 : 1));
+        $army = (int) ceil($empire->army / Rules::ARMY_PER_GOLD / ($empire->trait === 'militaristic' ? 2 : 1) * ($empire->hasPromotion('logistics') ? 2 / 3 : 1));
 
         return ['buildings' => $buildings, 'army' => $army, 'total' => $buildings + $army];
     }

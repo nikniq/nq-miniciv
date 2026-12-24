@@ -182,7 +182,7 @@
 
         return $top && $top['pct'] >= 75 ? ['kind' => $kind, 'what' => $h[0], 'hint' => $h[1], 'empire' => $top['empire'], 'pct' => $top['pct']] : null;
     })->filter()->values();
-    $alertsActive = $game->isActive() && ($threats->isNotEmpty() || $player->canAdoptPolicy() || $pantheonReady || $raidsIncoming->isNotEmpty() || $happiness['unhappy'] || $player->settlers > 0 || $idleCities->isNotEmpty() || $wonderClashes || $tips);
+    $alertsActive = $game->isActive() && ($threats->isNotEmpty() || $player->canAdoptPolicy() || ($army['promotionsPending'] > 0) || $pantheonReady || $raidsIncoming->isNotEmpty() || $happiness['unhappy'] || $player->settlers > 0 || $idleCities->isNotEmpty() || $wonderClashes || $tips);
 @endphp
 @if ($alertsActive)
 <div id="alerts" class="mb-4 divide-y divide-stone-800/80 overflow-hidden rounded-lg border border-stone-800 bg-stone-900/60 text-sm">
@@ -210,6 +210,14 @@
         <div class="flex items-center gap-3 bg-red-950/30 px-3 py-2 text-red-200">
             <span aria-hidden="true">😠</span>
             <span class="flex-1"><b>Unrest:</b> {{ $happiness['supply'] }} happiness for a demand of {{ $happiness['demand'] }}. No growth and −25% production until you build monuments or temples.</span>
+        </div>
+    @endif
+
+    @if ($army['promotionsPending'] > 0)
+        <div class="flex items-center gap-3 bg-amber-950/30 px-3 py-2">
+            <span aria-hidden="true">🎖️</span>
+            <span class="flex-1"><b>The army earned a promotion.</b> <span class="text-stone-400">Its new rank lets you choose a lasting edge.</span></span>
+            <a href="#army" class="rounded bg-amber-500 px-2.5 py-0.5 text-xs font-medium text-stone-950 hover:bg-amber-400">Choose</a>
         </div>
     @endif
 
@@ -380,6 +388,28 @@
                     <span class="flex gap-0.5">@for ($i = 1; $i <= 3; $i++)<span class="inline-block h-2 w-3 rounded-sm {{ $army['rankNum'] >= $i ? 'bg-amber-400' : 'bg-stone-700' }}"></span>@endfor</span>
                     <span class="text-stone-500">{{ $army['nextAt'] !== null ? $army['xp'].'/'.$army['nextAt'].' xp to next rank' : 'highest rank' }}</span>
                 </div>
+                @if ($army['promotions'])
+                    <div class="mt-2 flex flex-wrap gap-1 text-xs">
+                        @foreach ($army['promotions'] as $pk)
+                            <span class="rounded border border-amber-900 bg-amber-950/40 px-2 py-0.5 text-amber-200" title="{{ Rules::PROMOTIONS[$pk]['blurb'] }}">{{ Rules::PROMOTIONS[$pk]['icon'] }} {{ Rules::PROMOTIONS[$pk]['name'] }}</span>
+                        @endforeach
+                    </div>
+                @endif
+                @if ($army['promotionsPending'] > 0 && $game->isActive())
+                    <div class="mt-2 rounded border border-amber-800 bg-amber-950/30 p-2">
+                        <div class="mb-1 text-xs font-medium text-amber-200">🎖️ Choose a promotion{{ $army['promotionsPending'] > 1 ? ' ('.$army['promotionsPending'].' to pick)' : '' }}. It lasts until the army is destroyed.</div>
+                        <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                            @foreach (Rules::PROMOTIONS as $pk => $pr)
+                                @continue(in_array($pk, $army['promotions'], true))
+                                <form method="POST" action="{{ route('games.promote', $game) }}">
+                                    @csrf
+                                    <input type="hidden" name="promotion" value="{{ $pk }}">
+                                    <button class="w-full rounded border border-stone-700 bg-stone-900 px-2 py-1 text-left text-xs hover:border-amber-600"><b>{{ $pr['icon'] }} {{ $pr['name'] }}</b> <span class="text-stone-400">{{ $pr['blurb'] }}</span></button>
+                                </form>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
                 @foreach ($army['upgrades'] as $from => $up)
                     @if ($game->isActive())
                         <form method="POST" action="{{ route('games.upgrade', $game) }}" class="mt-2">

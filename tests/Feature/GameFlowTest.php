@@ -1255,4 +1255,42 @@ class GameFlowTest extends TestCase
         $trait = Rules::personality($rival->name)['trait'];
         $this->assertSame(Rules::POLICY_FOR_PERSONALITY[$trait][0], $rival->policies[0]);
     }
+
+    public function test_army_ranks_earn_promotions_that_change_the_rules(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $player = $game->playerEmpire();
+        $game->forceFill(['auto_manage' => false])->save();
+
+        // Green armies have nothing to choose.
+        $this->actingAs($user)->post(route('games.promote', $game), ['promotion' => 'bulwark'])->assertSessionHas('error');
+
+        $player->forceFill(['army' => 12, 'units' => ['warriors' => 6], 'veterancy' => 10])->save(); // Veteran: two picks
+        $this->assertSame(2, $player->fresh()->promotionsPending());
+        $this->actingAs($user)->get(route('games.show', $game))->assertSee('The army earned a promotion.');
+
+        $plainGarrison = $player->fresh()->garrison();
+        $plainUpkeep = Economy::upkeep($player->fresh())['army'];
+        $this->actingAs($user)->post(route('games.promote', $game), ['promotion' => 'bulwark'])->assertSessionHas('status');
+        $this->actingAs($user)->post(route('games.promote', $game), ['promotion' => 'bulwark'])->assertSessionHas('error'); // no duplicates
+        $this->actingAs($user)->post(route('games.promote', $game), ['promotion' => 'logistics'])->assertSessionHas('status');
+        $this->actingAs($user)->post(route('games.promote', $game), ['promotion' => 'shock'])->assertSessionHas('error'); // none left
+
+        $player = $player->fresh();
+        $this->assertSame(['bulwark', 'logistics'], $player->promotions);
+        $this->assertGreaterThan($plainGarrison, $player->garrison());
+        $this->assertLessThanOrEqual($plainUpkeep, Economy::upkeep($player)['army']);
+
+        // A destroyed army loses its promotions with its experience.
+        $player->loseStrength(999);
+        $this->assertSame([], $player->promotions);
+        $this->assertSame(0, $player->promotionsPending());
+
+        // Rivals choose their own.
+        $rival = $game->empires->firstWhere('is_ai', true);
+        $rival->forceFill(['veterancy' => 4])->save();
+        $this->assertCount(1, app(\App\Game\AiPlayer::class)->choosePromotions($rival));
+        $this->assertSame(0, $rival->promotionsPending());
+    }
 }

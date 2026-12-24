@@ -79,6 +79,20 @@ class GameActionController extends Controller
         return $this->back($game, Rules::POLICIES[$key]['icon'].' '.Rules::POLICIES[$key]['name'].' adopted: '.Rules::POLICIES[$key]['blurb'], null, 'status');
     }
 
+    public function promote(Request $request, Game $game): RedirectResponse
+    {
+        $this->own($request, $game);
+        $key = (string) $request->input('promotion');
+        try {
+            $this->actions->promote($game->playerEmpire(), $key);
+        } catch (InvalidArgumentException $e) {
+            return $this->back($game, $e->getMessage());
+        }
+        $p = Rules::PROMOTIONS[$key];
+
+        return $this->back($game, "{$p['icon']} The army earns {$p['name']}: {$p['blurb']}", null, 'status');
+    }
+
     public function build(Request $request, Game $game, City $city): RedirectResponse
     {
         $this->own($request, $game);
