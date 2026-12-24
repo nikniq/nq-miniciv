@@ -127,36 +127,46 @@ final class MapSvg
 
         // Layer 1b: rivers, joining adjacent river tiles centre to centre
         $out[] = '<g id="rivers" fill="none" stroke-linecap="round" stroke-linejoin="round">';
+        // Each river tile joins the midpoints of the edges it shares with river neighbours
+        // (or the sea) by curves through its centre, so rivers flow instead of zig-zagging.
         $segments = [];
+        $mouths = [];
         foreach ($tiles as $t) {
             if (! $t->river || $this->fogged($t)) {
                 continue;
             }
             $cx = $t->x * $s + $s / 2;
             $cy = $t->y * $s + $s / 2;
-            $joined = false;
+            // A small, stable wobble of the centre so straight runs meander a little.
+            $wx = $cx + ((($t->x * 13 + $t->y * 7) % 5) - 2) * 1.6;
+            $wy = $cy + ((($t->x * 5 + $t->y * 11) % 5) - 2) * 1.6;
+            $ends = [];
             foreach ([[1, 0], [0, 1], [-1, 0], [0, -1]] as [$dx, $dy]) {
                 $n = $this->grid[$t->y + $dy][$t->x + $dx] ?? null;
-                if (! $n) {
-                    continue;
-                }
-                if ($n->river && ($dx > 0 || $dy > 0)) {
-                    $segments[] = sprintf('M%s %s L%s %s', $cx, $cy, $n->x * $s + $s / 2, $n->y * $s + $s / 2);
-                    $joined = true;
-                } elseif (! $n->isLand()) {
-                    // river mouth: run to the edge facing the sea
-                    $segments[] = sprintf('M%s %s L%s %s', $cx, $cy, $cx + $dx * $s / 2, $cy + $dy * $s / 2);
-                    $joined = true;
+                if ($n && ($n->river || ! $n->isLand())) {
+                    $ends[] = [$cx + $dx * $s / 2, $cy + $dy * $s / 2];
+                    if (! $n->isLand()) {
+                        $mouths[] = sprintf('M%s %s L%s %s', $wx, $wy, $cx + $dx * $s / 2, $cy + $dy * $s / 2);
+                    }
                 }
             }
-            if (! $joined) {
+            if (! $ends) {
                 $segments[] = sprintf('M%s %s l0.1 0', $cx, $cy);
+            } elseif (count($ends) === 1) {
+                $segments[] = sprintf('M%s %s Q%s %s %s %s', $ends[0][0], $ends[0][1], $wx, $wy, ($wx + $cx) / 2, ($wy + $cy) / 2); // source
+            } else {
+                for ($i = 1; $i < count($ends); $i++) {
+                    $segments[] = sprintf('M%s %s Q%s %s %s %s', $ends[0][0], $ends[0][1], $wx, $wy, $ends[$i][0], $ends[$i][1]);
+                }
             }
         }
         if ($segments) {
             $d = implode(' ', $segments);
-            $out[] = '<path d="'.$d.'" stroke="#0b2a52" stroke-width="7" opacity="0.9"/>';
-            $out[] = '<path d="'.$d.'" stroke="#3b82f6" stroke-width="4"/>';
+            if ($mouths) {
+                $out[] = '<path d="'.implode(' ', $mouths).'" stroke="#1d4ed8" stroke-width="9" opacity="0.55"/>'; // estuaries widen toward the sea
+            }
+            $out[] = '<path d="'.$d.'" stroke="#0b2a52" stroke-width="6.5" opacity="0.75"/>';
+            $out[] = '<path d="'.$d.'" stroke="#3b82f6" stroke-width="3.8"/>';
             $out[] = '<path d="'.$d.'" stroke="#bfdbfe" stroke-width="1" opacity="0.6" class="river-shimmer" stroke-dasharray="6 10"/>';
         }
         $out[] = '</g>';
@@ -509,7 +519,7 @@ final class MapSvg
     private function city(City $city, ?Empire $e, float $cx, float $cy, int $s): string
     {
         $color = e($e?->color ?? '#fff');
-        $r = min(16, 9 + intdiv($city->population, 1));
+        $r = min(12, 7 + intdiv($city->population, 2));
         $name = e($city->name);
         $star = $city->is_capital
             ? sprintf('<g style="pointer-events:none"><circle cx="%1$s" cy="%2$s" r="7" fill="#1c1917" stroke="#fde68a" stroke-width="1.2"/><text x="%1$s" y="%3$s" font-size="9" text-anchor="middle" dominant-baseline="central">%4$s</text></g>', $cx + $r - 1, $cy - $r + 1, $cy - $r + 1.5, Rules::crest($e?->name ?? ''))
@@ -529,15 +539,36 @@ final class MapSvg
         $shield = sprintf('<g style="pointer-events:none"><path d="M%1$s %2$s l5 -2 l5 2 v5 q0 4 -5 6 q-5 -2 -5 -6 z" fill="#1c1917" stroke="#e7e5e4" stroke-width="1"/><text x="%3$s" y="%4$s" font-size="7.5" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#fff">%5$d</text></g>',
             $cx - $r - 4, $cy - $r - 2, $cx - $r + 1, $cy - $r + 4, $garrison);
 
+        // A cluster of houses, roofed in the empire's colour, that grows with the city.
+        $houses = '';
+        $spots = [[-16, -3], [16, -5], [-14, 10], [16, 9], [-6, -17], [8, -17], [0, 14]];
+        $roof = $this->adjust($e?->color ?? '#a8a29e', -40);
+        foreach (array_slice($spots, 0, min(count($spots), 1 + intdiv($city->population, 2))) as $i => [$dx, $dy]) {
+            $hx = $cx + $dx;
+            $hy = $cy + $dy;
+            $houses .= sprintf('<rect x="%s" y="%s" width="9" height="7" fill="#e7dcc4" stroke="#3b2f22" stroke-width="0.8"/><path d="M%s %s l6 -5.5 l6 5.5 z" fill="%s" stroke="#2a1f14" stroke-width="0.8"/>',
+                $hx - 4.5, $hy - 2, $hx - 6, $hy - 2, e($roof));
+            if ($i % 2 === 0) {
+                $houses .= sprintf('<rect x="%s" y="%s" width="2" height="3.2" fill="#3b2f22"/>', $hx - 1, $hy + 1.8);
+            }
+        }
+
+        $labelW = round(mb_strlen($city->name) * 5.4 + 10, 1);
+        $labelY = $cy + $s / 2 - 3;
+
         return $walls.$glow.sprintf(
             '<g class="city" style="pointer-events:none">'
+            .'<ellipse cx="%1$s" cy="%12$s" rx="%13$s" ry="5" fill="#000" opacity="0.28"/>'
+            .'%11$s'
             .'<circle cx="%1$s" cy="%2$s" r="%3$s" fill="%4$s" stroke="#111" stroke-width="2"/>'
             .'<circle cx="%1$s" cy="%2$s" r="%5$s" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="1"/>'
             .'<text x="%1$s" y="%2$s" font-size="%6$s" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#fff" style="paint-order:stroke;stroke:#000;stroke-width:2px">%7$d</text>'
             .'%8$s'
-            .'<text x="%1$s" y="%9$s" font-size="9.5" font-weight="600" text-anchor="middle" fill="#fff" style="paint-order:stroke;stroke:#000;stroke-width:2.5px;letter-spacing:.2px">%10$s</text>'
+            .'<rect x="%14$s" y="%15$s" width="%16$s" height="12" rx="6" fill="#0c0a09" fill-opacity="0.78" stroke="%4$s" stroke-width="1"/>'
+            .'<text x="%1$s" y="%9$s" font-size="9.5" font-weight="600" text-anchor="middle" fill="#fff" style="letter-spacing:.2px">%10$s</text>'
             .'</g>',
-            $cx, $cy, $r, $color, $r - 3, $r >= 13 ? 12 : 11, $city->population, $star, $cy + $s / 2 - 3, $name
+            $cx, $cy, $r, $color, $r - 3, $r >= 13 ? 12 : 11, $city->population, $star, $labelY, $name,
+            $houses, $cy + 12, $r + 9, $cx - $labelW / 2, $labelY - 9, $labelW
         ).$shield;
     }
 
