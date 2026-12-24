@@ -9,8 +9,11 @@
         @if ($games->isEmpty())
             <p class="mt-4 text-stone-400">No empires yet. Start one on the right.</p>
         @else
-            <ul class="mt-4 divide-y divide-stone-800 rounded-lg border border-stone-800 bg-stone-900/40">
-                @foreach ($games as $game)
+            @foreach (['In progress' => $games->filter->isActive(), 'Finished' => $games->reject->isActive()] as $heading => $group)
+                @continue($group->isEmpty())
+                <h2 class="mt-6 text-sm font-medium uppercase tracking-wide text-stone-500">{{ $heading }} <span class="text-stone-600">{{ $group->count() }}</span></h2>
+                <ul class="mt-2 divide-y divide-stone-800 rounded-lg border border-stone-800 bg-stone-900/40">
+                    @foreach ($group as $game)
                     @php $me = $game->playerEmpire(); @endphp
                     <li class="flex items-center justify-between gap-4 px-4 py-3">
                         <div>
@@ -41,8 +44,9 @@
                             </form>
                         </div>
                     </li>
-                @endforeach
-            </ul>
+                    @endforeach
+                </ul>
+            @endforeach
         @endif
     </div>
 

@@ -13,7 +13,13 @@
         </p>
         <div class="mt-8 flex justify-center gap-3 lg:justify-start">
             @auth
-                <a href="{{ route('games.index') }}" class="rounded bg-amber-500 px-5 py-2.5 font-medium text-stone-950 hover:bg-amber-400">Go to my games</a>
+                @php $resume = \App\Models\Game::where('user_id', auth()->id())->where('status', 'active')->latest('updated_at')->first(); @endphp
+                @if ($resume)
+                    <a href="{{ route('games.show', $resume) }}" class="rounded bg-amber-500 px-5 py-2.5 font-medium text-stone-950 hover:bg-amber-400">▶ Continue {{ $resume->name }} <span class="font-normal opacity-75">· turn {{ $resume->turn }}</span></a>
+                    <a href="{{ route('games.index') }}" class="rounded border border-stone-700 px-5 py-2.5 font-medium text-stone-200 hover:bg-stone-800">My games</a>
+                @else
+                    <a href="{{ route('games.index') }}" class="rounded bg-amber-500 px-5 py-2.5 font-medium text-stone-950 hover:bg-amber-400">Go to my games</a>
+                @endif
             @else
                 <form method="POST" action="{{ route('play') }}">
                     @csrf

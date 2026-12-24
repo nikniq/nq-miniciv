@@ -1348,4 +1348,16 @@ class GameFlowTest extends TestCase
         $this->actingAs($user)->post(route('games.end-turn', $game));
         $this->assertArrayNotHasKey('quest', $t->fresh()->village ?? []);
     }
+
+    public function test_home_offers_to_continue_and_games_are_grouped(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $this->actingAs($user)->get(route('home'))->assertSee('Continue '.$game->name)->assertSee(route('games.show', $game));
+        $this->actingAs($user)->get(route('games.index'))->assertSee('In progress')->assertDontSee('Finished');
+
+        $game->forceFill(['status' => 'won'])->save();
+        $this->actingAs($user)->get(route('home'))->assertDontSee('Continue ')->assertSee('Go to my games');
+        $this->actingAs($user)->get(route('games.index'))->assertSee('Finished')->assertDontSee('In progress');
+    }
 }
