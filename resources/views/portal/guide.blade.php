@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'How to play · '.config('app.name'))
+@section('description', 'Learn Mini Civilisation in five minutes: cities, research, armies and promotions, tribal villages, diplomacy and every way to win.')
 
 @php use App\Game\Rules; @endphp
 

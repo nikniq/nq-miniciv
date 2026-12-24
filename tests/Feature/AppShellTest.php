@@ -37,4 +37,23 @@ class AppShellTest extends TestCase
             $this->assertStringContainsString((string) $code, view("errors.$code")->render());
         }
     }
+
+    public function test_seo_and_security_basics(): void
+    {
+        $this->withoutVite();
+        $this->get(route('home'))->assertOk()
+            ->assertSee('<meta name="description"', false)
+            ->assertSee('og:image', false)
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('Referrer-Policy');
+        $this->assertFileExists(public_path('og-image.png'));
+
+        $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /admin')->assertSee('Sitemap: '.route('sitemap'));
+        $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml')->assertSee(route('guide'));
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->post(route('games.store'), ['empire' => 'Rome', 'rivals' => 1, 'size' => 'normal', 'difficulty' => 'prince', 'trait' => 'none']);
+        $this->actingAs($user)->get(route('games.show', Game::first()))->assertSee('<meta name="robots" content="noindex">', false);
+    }
 }

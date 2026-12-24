@@ -13,6 +13,17 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'portal.home')->name('home');
 Route::view('/how-to-play', 'portal.guide')->name('guide');
+Route::get('/robots.txt', fn () => response(implode("\n", [
+    'User-agent: *',
+    ...array_map(fn ($p) => "Disallow: {$p}", ['/admin', '/games', '/profile', '/auth', '/login', '/register']),
+    '',
+    'Sitemap: '.route('sitemap'),
+])."\n")->header('Content-Type', 'text/plain'))->name('robots');
+Route::get('/sitemap.xml', function () {
+    $urls = [route('home'), route('guide'), route('hall')];
+
+    return response()->view('sitemap', ['urls' => $urls])->header('Content-Type', 'application/xml');
+})->name('sitemap');
 Route::get('/hall-of-fame', [GameController::class, 'hallOfFame'])->name('hall');
 
 // Play without an account: a guest account is created on the fly.
@@ -34,7 +45,7 @@ foreach (array_keys(SocialAuthController::PROVIDERS) as $provider) {
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'throttle:play'])->group(function () {
     Route::get('/games', [GameController::class, 'index'])->name('games.index');
     Route::get('/profile', [GameController::class, 'profile'])->name('profile');
     Route::get('/profile/nickname', [ProfileController::class, 'checkNickname'])->middleware('throttle:60,1')->name('profile.nickname.check');

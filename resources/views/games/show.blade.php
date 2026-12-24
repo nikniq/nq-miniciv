@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', $game->name.' · Turn '.$game->turn)
+@section('noindex', '1')
 @section('mood', $game->status === 'won' ? 'victory' : ($wars > 0 ? 'war' : 'peace'))
 @section('cue', $game->status === 'won' ? 'win' : ($raidsIncoming->contains(fn ($r) => ! $r['holds']) ? 'war' : (collect($game->events ?? [])->contains(fn ($e) => str_contains($e, 'Achievement') || str_contains($e, 'A new age dawns')) ? 'achievement' : (collect($game->events ?? [])->contains(fn ($e) => str_contains($e, 'declared war on you')) ? 'war' : (session('status') && str_contains(session('status'), 'founded') ? 'found' : '')))))
 
