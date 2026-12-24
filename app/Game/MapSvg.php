@@ -66,8 +66,37 @@ final class MapSvg
 
         // Layer 1: terrain (unexplored tiles are fog)
         $out[] = '<g id="terrain">';
+        $landMask = [];
         foreach ($tiles as $t) {
-            $out[] = $this->fogged($t) ? sprintf('<rect x="%d" y="%d" width="%d" height="%d" fill="url(#fogp)"/>', $t->x * $s, $t->y * $s, $s, $s) : $this->terrainTile($t, $s);
+            if ($this->fogged($t)) {
+                continue;
+            }
+            if ($t->isLand()) {
+                $landMask[] = sprintf('M%d %dh%dv%dh-%dz', $t->x * $s, $t->y * $s, $s, $s, $s);
+            } else {
+                $out[] = $this->terrainTile($t, $s);
+            }
+        }
+        // Coastline: the land outline stroked with round joins gives shallow water and a
+        // beach whose convex corners curve, without any (slow) image filters.
+        if ($landMask) {
+            $d = implode('', $landMask);
+            $out[] = '<g id="coastline" fill="none" stroke-linejoin="round" style="pointer-events:none">';
+            $out[] = '<path d="'.$d.'" stroke="#38bdf8" stroke-width="30" opacity="0.10"/>';
+            $out[] = '<path d="'.$d.'" stroke="#5eead4" stroke-width="17" opacity="0.18"/>';
+            $out[] = '<path d="'.$d.'" stroke="#e9d8a6" stroke-width="8" opacity="0.95"/>';
+            $out[] = '<path d="'.$d.'" stroke="#c9b27a" stroke-width="3" opacity="0.6"/>';
+            $out[] = '</g>';
+        }
+        foreach ($tiles as $t) {
+            if ($t->isLand() && ! $this->fogged($t)) {
+                $out[] = $this->terrainTile($t, $s);
+            }
+        }
+        foreach ($tiles as $t) {
+            if ($this->fogged($t)) {
+                $out[] = sprintf('<rect x="%d" y="%d" width="%d" height="%d" fill="url(#fogp)"/>', $t->x * $s, $t->y * $s, $s, $s);
+            }
         }
         $out[] = '</g>';
 
@@ -93,7 +122,6 @@ final class MapSvg
         if ($sand) {
             $out[] = '<g id="shores" fill="none" style="pointer-events:none" stroke-linecap="round">';
             $out[] = '<path d="'.implode(' ', $foam).'" stroke="#dbeafe" stroke-width="1.5" opacity="0.35" stroke-dasharray="5 4" class="foam"/>';
-            $out[] = '<path d="'.implode(' ', $sand).'" stroke="#e9d8a6" stroke-width="3.5" opacity="0.85"/>';
             $out[] = '</g>';
         }
 
@@ -332,13 +360,17 @@ final class MapSvg
                 if (! isset($foundable[$t->id])) {
                     continue;
                 }
-                $out[] = sprintf('<rect x="%s" y="%s" width="%s" height="%s" rx="4" fill="#22c55e" fill-opacity="0.28" stroke="#4ade80" stroke-width="1.5" class="foundable"/>', $t->x * $s + 3, $t->y * $s + 3, $s - 6, $s - 6);
+                $out[] = sprintf('<rect x="%s" y="%s" width="%s" height="%s" rx="6" fill="#22c55e" fill-opacity="%s" stroke="#86efac" stroke-width="1" stroke-dasharray="4 4" stroke-opacity="%s" class="foundable"/>', $t->x * $s + 5, $t->y * $s + 5, $s - 10, $s - 10, $t->id === $bestSiteId ? '0.35' : '0.10', $t->id === $bestSiteId ? '0.9' : '0.45');
                 if ($t->id === $bestSiteId) {
                     $out[] = sprintf('<text x="%s" y="%s" font-size="22" text-anchor="middle" dominant-baseline="central" fill="#fde68a" style="paint-order:stroke;stroke:#000;stroke-width:2px" class="best-site">★</text>', $t->x * $s + $s / 2, $t->y * $s + $s / 2);
                 }
             }
             $out[] = '</g>';
         }
+
+        // Vignette: darken the map's edges a touch so the eye settles on the middle.
+        $out[] = '<radialGradient id="vignette" cx="50%" cy="50%" r="75%"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></radialGradient>';
+        $out[] = sprintf('<rect width="%d" height="%d" fill="url(#vignette)" style="pointer-events:none"/>', $w, $h);
 
         // Layer 5: click targets + tooltips + selection
         $out[] = '<g id="targets">';
