@@ -57,6 +57,18 @@ class GameFlowTest extends TestCase
         $this->assertSame(2, $game->fresh()->turn);
     }
 
+    public function test_only_the_players_own_cities_are_marked_for_city_cycling(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $capital = $game->playerEmpire()->cities()->first();
+
+        $html = $this->actingAs($user)->get(route('games.show', $game))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'data-my-city="1"'));
+        $this->assertMatchesRegularExpression('/data-tile="'.$capital->tile_id.'" data-x="\\d+" data-y="\\d+" data-my-city="1"/', $html);
+    }
+
     public function test_player_can_set_research_and_a_build_and_found_a_city(): void
     {
         $user = User::factory()->create();

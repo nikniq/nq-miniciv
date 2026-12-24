@@ -296,6 +296,20 @@ if (map) {
             const [px, py] = pans[e.key.toLowerCase()];
             vb.x += px * vb.w / 8; vb.y += py * vb.w / 8; apply(); e.preventDefault(); return;
         }
+        // C / Shift+C cycle through your own cities.
+        if (e.key?.toLowerCase() === 'c' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+            const mine = [...map.querySelectorAll('.map-tile[data-my-city]')];
+            if (!mine.length) return;
+            e.preventDefault();
+            const cur = map.querySelector('.map-tile.is-selected') || map.querySelector(`.map-tile[data-tile="${new URL(window.location).searchParams.get('tile')}"]`);
+            const i = mine.indexOf(cur);
+            const next = mine[(i < 0 ? (e.shiftKey ? mine.length - 1 : 0) : i + (e.shiftKey ? mine.length - 1 : 1)) % mine.length];
+            load(next.dataset.tile, true);
+            const r = next.querySelector('rect');
+            const s = +r.getAttribute('width');
+            centerOn(+r.getAttribute('x') + s / 2, +r.getAttribute('y') + s / 2);
+            return;
+        }
         const dirs = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
         if (dirs[e.key]) {
             const cur = map.querySelector('.map-tile.is-selected') || map.querySelector(`.map-tile[data-tile="${new URL(window.location).searchParams.get('tile')}"]`);

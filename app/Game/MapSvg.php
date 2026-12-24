@@ -384,6 +384,7 @@ final class MapSvg
 
         // Layer 5: click targets + tooltips + selection
         $out[] = '<g id="targets">';
+        $playerEmpireId = $game->playerEmpire()?->id;
         foreach ($tiles as $t) {
             $city = $citiesByTile->get($t->id);
             $e = $t->empire_id ? $empiresById->get($t->empire_id) : null;
@@ -396,8 +397,9 @@ final class MapSvg
                 .($e ? ' · '.$e->name : '')
                 .($city ? ' · '.$city->name.' ('.$city->population.')' : '');
             $sel = $selectedId === $t->id ? ' is-selected' : '';
+            $mine = $city && $playerEmpireId && $city->empire_id === $playerEmpireId ? ' data-my-city="1"' : '';
             $out[] = sprintf(
-                '<a href="%s?tile=%d" data-tile="%d" data-x="%d" data-y="%d" class="map-tile%s"><rect x="%d" y="%d" width="%d" height="%d" fill="transparent"/><title>%s</title></a>',
+                '<a href="%s?tile=%d" data-tile="%d" data-x="%d" data-y="%d"'.$mine.' class="map-tile%s"><rect x="%d" y="%d" width="%d" height="%d" fill="transparent"/><title>%s</title></a>',
                 e($tileUrlBase), $t->id, $t->id, $t->x, $t->y, $sel, $t->x * $s, $t->y * $s, $s, $s, e($title)
             );
         }

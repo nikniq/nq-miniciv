@@ -822,6 +822,7 @@
     <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
         <dt><kbd class="rounded border border-stone-600 px-1.5">Enter</kbd></dt><dd>End turn</dd>
         <dt><kbd class="rounded border border-stone-600 px-1.5">← ↑ → ↓</kbd></dt><dd>Move the selected tile</dd>
+        <dt><kbd class="rounded border border-stone-600 px-1.5">C</kbd></dt><dd>Next city (Shift+C: previous)</dd>
         <dt><kbd class="rounded border border-stone-600 px-1.5">W A S D</kbd></dt><dd>Pan the map</dd>
         <dt><kbd class="rounded border border-stone-600 px-1.5">[ ]</kbd></dt><dd>Previous / next side panel tab</dd>
         <dt><kbd class="rounded border border-stone-600 px-1.5">Scroll</kbd></dt><dd>Pan the map (Shift for sideways)</dd>
