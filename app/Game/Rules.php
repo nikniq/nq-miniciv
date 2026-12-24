@@ -393,6 +393,26 @@ final class Rules
     ];
 
     /** Policies each AI personality reaches for first (keyed by personality trait). */
+    /** Tribal villages: neutral settlements courted with gold; the patron gets the gift each turn. */
+    public const VILLAGES = [
+        'traders' => ['name' => 'Trading post', 'blurb' => '+3 gold a turn to its patron.'],
+        'scholars' => ['name' => 'Sage village', 'blurb' => '+3 science a turn to its patron.'],
+        'mystics' => ['name' => 'Shrine village', 'blurb' => '+2 culture a turn toward its patron\'s next policy.'],
+        'warriors' => ['name' => 'Warrior clan', 'blurb' => 'Sends its patron a band of Warriors every 8 turns.'],
+    ];
+
+    public const VILLAGE_NAMES = ['Ashwater', 'Brightfern', 'Coldspring', 'Duskhollow', 'Emberfall', 'Foxden', 'Greywillow', 'Hearthmoor', 'Ironbrook', 'Juniper Rock', 'Kestrel Ford', 'Larkmead', 'Mossgate', 'Nettlebank', 'Oakhaven', 'Pinecrest'];
+
+    public const VILLAGE_GIFT_GOLD = 30;
+
+    public const VILLAGE_GIFT_FAVOR = 20;
+
+    public const VILLAGE_PATRON_FAVOR = 20;
+
+    public const VILLAGE_MAX_FAVOR = 100;
+
+    public const VILLAGE_ANNEX_RANGE = 4;
+
     /** Army promotions: one is earned at each veterancy rank, kept until the army is destroyed. */
     public const PROMOTIONS = [
         'shock' => ['name' => 'Shock Troops', 'icon' => '⚡', 'blurb' => '+20% strength when assaulting a city.'],

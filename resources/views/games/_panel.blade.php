@@ -272,6 +272,38 @@
                 @endif
             </div>
         @endif
+    @elseif ($tile->village && $selected['village'])
+        @php $vil = $selected['village']; @endphp
+        <p class="mt-2 text-stone-300">🛖 <b>{{ $tile->village['name'] }}</b>, a {{ strtolower($vil['kind']['name']) }}. {{ $vil['kind']['blurb'] }}</p>
+        <p class="mt-1 text-xs text-stone-400">Patron: {!! $vil['patron'] ? '<b style="color:'.e($vil['patron']->color).'">'.e($vil['patron']->name).'</b>' : 'none' !!}. The empire with the most favour ({{ Rules::VILLAGE_PATRON_FAVOR }}+) is its patron. Favour fades by 1 a turn.</p>
+        <div class="mt-2 text-xs">
+            <div class="flex items-center gap-2"><span class="w-20 text-stone-400">Your favour</span><span class="h-2 flex-1 rounded bg-stone-800"><span class="block h-2 rounded bg-amber-400" style="width: {{ $vil['favor'] }}%"></span></span><span class="w-10 text-right">{{ $vil['favor'] }}</span></div>
+            @foreach ($vil['rivals'] as $r)
+                <div class="mt-1 flex items-center gap-2"><span class="w-20 truncate text-stone-500">{{ $r['empire']->name }}</span><span class="h-2 flex-1 rounded bg-stone-800"><span class="block h-2 rounded" style="width: {{ $r['favor'] }}%; background: {{ $r['empire']->color }}"></span></span><span class="w-10 text-right text-stone-500">{{ $r['favor'] }}</span></div>
+            @endforeach
+        </div>
+        @if ($game->isActive())
+            <div class="mt-3 space-y-2">
+                @if ($vil['giftProblem'] === null)
+                    <form method="POST" action="{{ route('games.village.gift', $game) }}">
+                        @csrf
+                        <input type="hidden" name="tile" value="{{ $tile->id }}">
+                        <button class="w-full rounded bg-amber-600 px-3 py-1.5 text-sm font-medium text-stone-950 hover:bg-amber-500">🎁 Send a gift ({{ Rules::VILLAGE_GIFT_GOLD }} gold, +{{ Rules::VILLAGE_GIFT_FAVOR }} favour)</button>
+                    </form>
+                @else
+                    <p class="text-xs text-stone-500">{{ $vil['giftProblem'] }}</p>
+                @endif
+                @if ($vil['annexProblem'] === null)
+                    <form method="POST" action="{{ route('games.village.annex', $game) }}">
+                        @csrf
+                        <input type="hidden" name="tile" value="{{ $tile->id }}">
+                        <button class="w-full rounded bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-600">🏘 Annex {{ $tile->village['name'] }} as a new city</button>
+                    </form>
+                @else
+                    <p class="text-xs text-stone-500">Annex: {{ $vil['annexProblem'] }}</p>
+                @endif
+            </div>
+        @endif
     @elseif ($tile->camp)
         <p class="mt-2 text-stone-300">☠ A barbarian camp. It pillages 2 food from any city within 2 tiles and blocks borders from growing over it.</p>
         @if ($game->isActive())

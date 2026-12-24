@@ -73,6 +73,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/games/{game}/empires/{empire}/gift', [GameActionController::class, 'gift'])->name('games.gift');
     Route::post('/games/{game}/empires/{empire}/tribute', [GameActionController::class, 'tribute'])->name('games.tribute');
     Route::post('/games/{game}/cities/{city}/raid', [GameActionController::class, 'raid'])->name('games.raid');
+    Route::post('/games/{game}/village/gift', [GameActionController::class, 'villageGift'])->name('games.village.gift');
+    Route::post('/games/{game}/village/annex', [GameActionController::class, 'villageAnnex'])->name('games.village.annex');
     Route::post('/games/{game}/clear-camp', [GameActionController::class, 'clearCamp'])->name('games.clear-camp');
 });
 

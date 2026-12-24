@@ -318,6 +318,36 @@ class GameActionController extends Controller
         return $this->back($game, $r['text'], $city->tile_id, 'status');
     }
 
+    public function villageGift(Request $request, Game $game): RedirectResponse
+    {
+        $this->own($request, $game);
+        $tile = Tile::where('game_id', $game->id)->findOrFail($request->integer('tile'));
+        try {
+            $line = app(\App\Game\Villages::class)->gift($game, $game->playerEmpire(), $tile);
+        } catch (InvalidArgumentException $e) {
+            return $this->back($game, $e->getMessage(), $tile->id);
+        }
+
+        return $this->back($game, $line, $tile->id, 'status');
+    }
+
+    public function villageAnnex(Request $request, Game $game): RedirectResponse
+    {
+        $this->own($request, $game);
+        $tile = Tile::where('game_id', $game->id)->findOrFail($request->integer('tile'));
+        $game->load(['empires.cities', 'cities', 'tiles']);
+        $tile = $game->tiles->firstWhere('id', $tile->id);
+        $player = $game->playerEmpire();
+        try {
+            $name = $tile->village['name'] ?? '';
+            $city = app(\App\Game\Villages::class)->annex($game, $player, $tile, $game->tiles);
+        } catch (InvalidArgumentException $e) {
+            return $this->back($game, $e->getMessage(), $tile->id);
+        }
+
+        return $this->back($game, "🛖 {$name} joins your empire as the city of {$city->name}.", $tile->id, 'status');
+    }
+
     public function clearCamp(Request $request, Game $game): RedirectResponse
     {
         $this->own($request, $game);

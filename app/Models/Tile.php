@@ -8,14 +8,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['game_id', 'x', 'y', 'terrain', 'resource', 'camp', 'river', 'feature', 'empire_id', 'city_id'])]
+#[Fillable(['game_id', 'x', 'y', 'terrain', 'resource', 'camp', 'village', 'river', 'feature', 'empire_id', 'city_id'])]
 class Tile extends Model
 {
     public $timestamps = false;
 
     protected function casts(): array
     {
-        return ['camp' => 'boolean', 'river' => 'boolean'];
+        return ['camp' => 'boolean', 'river' => 'boolean', 'village' => 'array'];
     }
 
     public function game(): BelongsTo

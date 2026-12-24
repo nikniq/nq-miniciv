@@ -32,6 +32,9 @@ final class Actions
         if ($tile->camp) {
             return 'A barbarian camp occupies this tile. Clear it first.';
         }
+        if ($tile->village) {
+            return 'A tribal village lives here. Win its trust and annex it instead.';
+        }
         if (! Fog::visible($game, $empire, $tile)) {
             return 'That land is unexplored. Send scouts from a nearby city or let your borders grow toward it.';
         }
@@ -57,9 +60,9 @@ final class Actions
      *
      * @param  Collection<int, Tile>  $tiles  every tile in the game (mutated in place)
      */
-    public function foundCity(Game $game, Empire $empire, Tile $tile, Collection $tiles, bool $capital = false): City
+    public function foundCity(Game $game, Empire $empire, Tile $tile, Collection $tiles, bool $capital = false, bool $annexed = false): City
     {
-        if (! $capital) {
+        if (! $capital && ! $annexed) {
             $problem = $this->foundingProblem($game, $empire, $tile, $tiles);
             if ($problem) {
                 throw new InvalidArgumentException($problem);
@@ -112,7 +115,7 @@ final class Actions
                     continue;
                 }
                 $t = $grid[$centre->y + $dy][$centre->x + $dx] ?? null;
-                if (! $t || $t->empire_id !== null || $t->camp) {
+                if (! $t || $t->empire_id !== null || $t->camp || $t->village) {
                     continue;
                 }
                 $t->empire_id = $city->empire_id;
@@ -1106,7 +1109,7 @@ final class Actions
         $best = null;
         $bestScore = -1;
         foreach ($candidates as $t) {
-            if (! $t->canSettle() || $t->empire_id || $t->camp || ! Fog::visible($game, $empire, $t)) {
+            if (! $t->canSettle() || $t->empire_id || $t->camp || $t->village || ! Fog::visible($game, $empire, $t)) {
                 continue;
             }
             $near = PHP_INT_MAX;

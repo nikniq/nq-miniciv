@@ -1293,4 +1293,35 @@ class GameFlowTest extends TestCase
         $this->assertCount(1, app(\App\Game\AiPlayer::class)->choosePromotions($rival));
         $this->assertSame(0, $rival->promotionsPending());
     }
+
+    public function test_villages_can_be_courted_become_patrons_and_be_annexed(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $this->assertGreaterThanOrEqual(1, $game->tiles->filter(fn ($t) => $t->village)->count());
+
+        $player = $game->playerEmpire();
+        $capital = $game->tiles->firstWhere('id', $player->cities->first()->tile_id);
+        // A village two tiles from the capital, visible to the player.
+        $t = $game->tiles->first(fn ($t) => $t->distanceTo($capital) === 2 && $t->canSettle() && ! $t->city_id);
+        $t->forceFill(['village' => ['kind' => 'traders', 'name' => 'Testvale', 'favor' => []], 'empire_id' => null, 'city_id' => null])->save();
+        $player->forceFill(['gold' => 500, 'explored' => null])->save();
+
+        $this->actingAs($user)->get(route('games.show', [$game, 'tile' => $t->id]))->assertOk();
+        $this->actingAs($user)->post(route('games.village.annex', $game), ['tile' => $t->id])->assertSessionHas('error');
+        $this->actingAs($user)->post(route('games.village.gift', $game), ['tile' => $t->id])->assertSessionHas('status');
+        $t->refresh();
+        $this->assertSame(Rules::VILLAGE_GIFT_FAVOR, \App\Game\Villages::favor($t, $player));
+        $this->assertSame($player->id, \App\Game\Villages::patronId($t));
+        $this->assertSame(500 - Rules::VILLAGE_GIFT_GOLD, $player->fresh()->gold);
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->actingAs($user)->post(route('games.village.gift', $game), ['tile' => $t->id]);
+        }
+        $r = $this->actingAs($user)->post(route('games.village.annex', $game), ['tile' => $t->id]); $r->assertSessionHas('status');
+        $t->refresh();
+        $this->assertNull($t->village);
+        $this->assertSame('Testvale', \App\Models\City::where('tile_id', $t->id)->value('name'));
+        $this->assertSame($player->id, $t->empire_id);
+    }
 }

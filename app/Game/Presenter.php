@@ -243,6 +243,14 @@ final class Presenter
                 'feature' => $selected->feature ? Rules::NATURAL_WONDERS[$selected->feature] : null,
                 'yield' => Rules::tileYield($selected, $player, $selected->city_id ? $game->cities->firstWhere('id', $selected->city_id) : null),
                 'campProblem' => $selected->camp ? $this->actions->campProblem($player, $selected, $tiles) : null,
+                'village' => $selected->village ? [
+                    'kind' => Rules::VILLAGES[$selected->village['kind']],
+                    'favor' => Villages::favor($selected, $player),
+                    'patron' => ($pid = Villages::patronId($selected)) ? $empiresById->get($pid) : null,
+                    'rivals' => collect($selected->village['favor'] ?? [])->except([$player->id])->filter(fn ($f) => $f > 0)->sortDesc()->map(fn ($f, $id) => ['empire' => $empiresById->get($id), 'favor' => $f])->filter(fn ($r) => $r['empire'])->values(),
+                    'giftProblem' => app(Villages::class)->giftProblem($game, $player, $selected),
+                    'annexProblem' => app(Villages::class)->annexProblem($game, $player, $selected, $tiles),
+                ] : null,
                 'owner' => $owner,
                 'ownerCity' => $selected->city_id ? $game->cities->firstWhere('id', $selected->city_id) : null,
                 'worked' => in_array($selected->id, $worked, true),
@@ -392,7 +400,7 @@ final class Presenter
         $bestSite = null;
         if ($player->settlers > 0 && $game->isActive()) {
             foreach ($tiles as $t) {
-                if ($t->canSettle() && ! $t->camp && $this->actions->foundingProblem($game, $player, $t, $tiles) === null) {
+                if ($t->canSettle() && ! $t->camp && ! $t->village && $this->actions->foundingProblem($game, $player, $t, $tiles) === null) {
                     $foundable[$t->id] = true;
                 }
             }

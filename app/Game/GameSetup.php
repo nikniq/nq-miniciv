@@ -115,6 +115,8 @@ final class GameSetup
                 $camps++;
             }
 
+            Villages::place($tiles, collect($starts), $rivals, $seed);
+
             return $game->fresh(['empires', 'cities', 'tiles']);
         });
     }

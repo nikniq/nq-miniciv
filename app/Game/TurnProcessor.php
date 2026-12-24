@@ -29,7 +29,7 @@ final class TurnProcessor
 
     private array $grid = [];
 
-    public function __construct(private Actions $actions, private AiPlayer $ai) {}
+    public function __construct(private Actions $actions, private AiPlayer $ai, private Villages $villages) {}
 
     public function endTurn(Game $game): Game
     {
@@ -168,6 +168,10 @@ final class TurnProcessor
                 }
 
                 $empire->save();
+            }
+
+            foreach ($this->villages->endTurn($game, $this->tiles) as $line) {
+                $this->events[] = $line;
             }
 
             // Snapshot known wonders before any of this turn's reveals (allies' maps included).

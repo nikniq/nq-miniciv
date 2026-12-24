@@ -260,6 +260,12 @@ final class MapSvg
 
                 continue;
             }
+            if ($t->village) {
+                $patron = ($pid = Villages::patronId($t)) ? $empiresById->get($pid) : null;
+                $out[] = sprintf('<g style="pointer-events:none"><circle cx="%s" cy="%s" r="11" fill="#292524" stroke="%s" stroke-width="2"/><text x="%s" y="%s" font-size="13" text-anchor="middle" dominant-baseline="central">🛖</text></g>', $cx, $cy, e($patron->color ?? '#d6d3d1'), $cx, $cy + 0.5);
+
+                continue;
+            }
             if ($t->feature && isset(Rules::NATURAL_WONDERS[$t->feature])) {
                 $nw = Rules::NATURAL_WONDERS[$t->feature];
                 $out[] = sprintf('<g style="pointer-events:none"><circle cx="%s" cy="%s" r="15" fill="%s" fill-opacity="0.25" stroke="%s" stroke-width="1.5" class="natural-wonder"/><text x="%s" y="%s" font-size="17" text-anchor="middle" dominant-baseline="central">%s</text></g>', $cx, $cy, e($nw['color']), e($nw['color']), $cx, $cy + 0.5, $nw['glyph']);
@@ -342,6 +348,7 @@ final class MapSvg
             $title = $this->fogged($t) ? 'Unexplored' : Rules::TERRAIN[$t->terrain]['name']
                 .($t->resource ? ', '.Rules::RESOURCES[$t->resource]['name'] : '')
                 .($t->camp ? ' · Barbarian camp' : '')
+                .($t->village ? ' · Village of '.$t->village['name'] : '')
                 .($t->river && $t->isLand() ? ' · River' : '')
                 .($t->feature ? ' · '.Rules::NATURAL_WONDERS[$t->feature]['name'] : '')
                 .($e ? ' · '.$e->name : '')
