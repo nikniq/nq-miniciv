@@ -554,3 +554,8 @@ document.addEventListener('submit', (e) => {
     btn.classList.add('bg-red-900');
     setTimeout(() => { form.dataset.armed = ''; btn.textContent = 'Sell'; btn.classList.remove('bg-red-900'); }, 4000);
 }, true);
+
+// Installable app: register the service worker (assets and an offline page only; pages are never cached).
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
