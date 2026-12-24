@@ -413,6 +413,11 @@ final class Rules
 
     public const VILLAGE_ANNEX_RANGE = 4;
 
+    /** Favour for completing a village's request, and how long a request stays open. */
+    public const VILLAGE_QUEST_FAVOR = 40;
+
+    public const VILLAGE_QUEST_TURNS = 15;
+
     /** Army promotions: one is earned at each veterancy rank, kept until the army is destroyed. */
     public const PROMOTIONS = [
         'shock' => ['name' => 'Shock Troops', 'icon' => '⚡', 'blurb' => '+20% strength when assaulting a city.'],

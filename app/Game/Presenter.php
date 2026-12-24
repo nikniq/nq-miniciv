@@ -248,6 +248,7 @@ final class Presenter
                     'favor' => Villages::favor($selected, $player),
                     'patron' => ($pid = Villages::patronId($selected)) ? $empiresById->get($pid) : null,
                     'rivals' => collect($selected->village['favor'] ?? [])->except([$player->id])->filter(fn ($f) => $f > 0)->sortDesc()->map(fn ($f, $id) => ['empire' => $empiresById->get($id), 'favor' => $f])->filter(fn ($r) => $r['empire'])->values(),
+                    'quest' => isset($selected->village['quest']) ? ['text' => Villages::questText($selected->village['quest'], $tiles), 'left' => $selected->village['quest']['until'] - $game->turn] : null,
                     'giftProblem' => app(Villages::class)->giftProblem($game, $player, $selected),
                     'annexProblem' => app(Villages::class)->annexProblem($game, $player, $selected, $tiles),
                 ] : null,

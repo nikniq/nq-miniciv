@@ -276,6 +276,9 @@
         @php $vil = $selected['village']; @endphp
         <p class="mt-2 text-stone-300">🛖 <b>{{ $tile->village['name'] }}</b>, a {{ strtolower($vil['kind']['name']) }}. {{ $vil['kind']['blurb'] }}</p>
         <p class="mt-1 text-xs text-stone-400">Patron: {!! $vil['patron'] ? '<b style="color:'.e($vil['patron']->color).'">'.e($vil['patron']->name).'</b>' : 'none' !!}. The empire with the most favour ({{ Rules::VILLAGE_PATRON_FAVOR }}+) is its patron. Favour fades by 1 a turn.</p>
+        @if ($vil['quest'])
+            <div class="mt-2 rounded border border-sky-900 bg-sky-950/40 px-2 py-1 text-xs text-sky-200">📜 <b>Request:</b> {{ $vil['quest']['text'] }} <span class="text-sky-400/80">+{{ Rules::VILLAGE_QUEST_FAVOR }} favour to the first to deliver · {{ max(0, $vil['quest']['left']) }} turns left</span></div>
+        @endif
         <div class="mt-2 text-xs">
             <div class="flex items-center gap-2"><span class="w-20 text-stone-400">Your favour</span><span class="h-2 flex-1 rounded bg-stone-800"><span class="block h-2 rounded bg-amber-400" style="width: {{ $vil['favor'] }}%"></span></span><span class="w-10 text-right">{{ $vil['favor'] }}</span></div>
             @foreach ($vil['rivals'] as $r)

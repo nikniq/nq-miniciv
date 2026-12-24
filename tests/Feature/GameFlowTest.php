@@ -1324,4 +1324,28 @@ class GameFlowTest extends TestCase
         $this->assertSame('Testvale', \App\Models\City::where('tile_id', $t->id)->value('name'));
         $this->assertSame($player->id, $t->empire_id);
     }
+
+    public function test_village_requests_reward_the_first_to_deliver(): void
+    {
+        $user = User::factory()->create();
+        $game = $this->startGame($user);
+        $player = $game->playerEmpire();
+        $capital = $game->tiles->firstWhere('id', $player->cities->first()->tile_id);
+        $t = $game->tiles->first(fn ($t) => $t->distanceTo($capital) === 3 && $t->canSettle() && ! $t->city_id && ! $t->camp);
+        $camp = $game->tiles->first(fn ($c) => $c->distanceTo($capital) === 2 && $c->canSettle() && ! $c->city_id && $c->id !== $t->id);
+        $camp->forceFill(['camp' => true, 'empire_id' => null])->save();
+        $t->forceFill(['village' => ['kind' => 'scholars', 'name' => 'Questford', 'favor' => [], 'quest' => ['kind' => 'camp', 'target' => $camp->id, 'until' => 99]]])->save();
+        $player->forceFill(['army' => 10, 'units' => ['warriors' => 5], 'explored' => null])->save();
+
+        $this->actingAs($user)->get(route('games.show', [$game, 'tile' => $t->id]))->assertSee('Request:');
+        $this->actingAs($user)->post(route('games.clear-camp', $game), ['tile' => $camp->id])->assertSessionHas('status');
+        $t->refresh();
+        $this->assertSame(Rules::VILLAGE_QUEST_FAVOR, \App\Game\Villages::favor($t, $player));
+        $this->assertArrayNotHasKey('quest', $t->village);
+
+        // An army request is met at the end of the turn by whoever qualifies.
+        $t->forceFill(['village' => ['quest' => ['kind' => 'army', 'target' => 1, 'until' => 99]] + $t->village])->save();
+        $this->actingAs($user)->post(route('games.end-turn', $game));
+        $this->assertArrayNotHasKey('quest', $t->fresh()->village ?? []);
+    }
 }

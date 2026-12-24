@@ -45,6 +45,42 @@ class Villages
         }
     }
 
+    /** Human-readable text for a village's open request. */
+    public static function questText(array $q, Collection $tiles): string
+    {
+        return match ($q['kind']) {
+            'camp' => 'Clear the barbarian camp '.(($c = $tiles->firstWhere('id', $q['target'])) ? "at ({$c->x}, {$c->y})" : 'nearby').' that troubles us.',
+            'army' => "Show your might: field an army of {$q['target']} or more.",
+            'city' => "Prove your prosperity: grow a city to size {$q['target']}.",
+        };
+    }
+
+    /** Add favour, capped. */
+    private static function addFavor(Tile $t, int $empireId, int $n): void
+    {
+        $v = $t->village;
+        $v['favor'][$empireId] = min(Rules::VILLAGE_MAX_FAVOR, ($v['favor'][$empireId] ?? 0) + $n);
+        $t->village = $v;
+    }
+
+    /** A camp was cleared: reward any village that asked for it. Returns the names of the villages pleased. */
+    public static function campCleared(Empire $e, Tile $camp, Collection $tiles): array
+    {
+        $pleased = [];
+        foreach ($tiles as $t) {
+            if (($t->village['quest']['kind'] ?? null) === 'camp' && $t->village['quest']['target'] === $camp->id) {
+                self::addFavor($t, $e->id, Rules::VILLAGE_QUEST_FAVOR);
+                $v = $t->village;
+                unset($v['quest']);
+                $t->village = $v;
+                $t->save();
+                $pleased[] = $v['name'];
+            }
+        }
+
+        return $pleased;
+    }
+
     public static function favor(Tile $t, Empire $e): int
     {
         return (int) ($t->village['favor'][$e->id] ?? 0);
@@ -177,6 +213,8 @@ class Villages
                 continue;
             }
 
+            $news = [...$news, ...$this->quests($game, $t, $tiles, $empires, $player)];
+
             // The patron's gift.
             $patron = ($id = self::patronId($t)) ? $empires->get($id) : null;
             if ($patron) {
@@ -205,6 +243,58 @@ class Villages
                 } elseif ($before === $player->id) {
                     $news[] = "🛖 {$v['name']} no longer counts you as its patron".($after ? '; '.($empires->get($after)?->name ?? 'a rival').' has won it over.' : '. Send a gift to win it back.');
                 }
+            }
+        }
+
+        return $news;
+    }
+
+    /** Open, expire and complete this village's request. Returns the player's news. */
+    private function quests(Game $game, Tile $t, Collection $tiles, Collection $empires, ?Empire $player): array
+    {
+        $news = [];
+        $v = $t->village;
+        $seen = $player && Fog::visible($game, $player, $t);
+        $q = $v['quest'] ?? null;
+
+        if ($q && $q['until'] < $game->turn) {
+            unset($v['quest']);
+            $t->village = $v;
+            $q = null;
+        }
+        if ($q && $q['kind'] !== 'camp') {
+            foreach ($empires as $e) {
+                $met = $q['kind'] === 'army' ? $e->army >= $q['target'] : $e->cities->max('population') >= $q['target'];
+                if ($met) {
+                    self::addFavor($t, $e->id, Rules::VILLAGE_QUEST_FAVOR);
+                    $v = $t->village;
+                    unset($v['quest']);
+                    $t->village = $v;
+                    if ($seen) {
+                        $news[] = $e->is($player)
+                            ? "🛖 {$v['name']} is delighted: you met its request (+".Rules::VILLAGE_QUEST_FAVOR.' favour).'
+                            : "🛖 {$e->name} met the request of {$v['name']} and gained its favour.";
+                    }
+
+                    return $news;
+                }
+            }
+        }
+        if (! $q && ($game->turn + $t->id) % 10 === 0) {
+            mt_srand($game->seed * 7 + $game->turn * 13 + $t->id);
+            $camp = $tiles->first(fn (Tile $c) => $c->camp && $c->distanceTo($t) <= 6);
+            $strongest = (int) $empires->max('army');
+            $biggest = (int) $empires->flatMap(fn ($e) => $e->cities)->max('population');
+            $options = array_values(array_filter([
+                $camp ? ['kind' => 'camp', 'target' => $camp->id] : null,
+                ['kind' => 'army', 'target' => max(6, $strongest + 2 + mt_rand(0, 3))],
+                ['kind' => 'city', 'target' => max(4, $biggest + 1)],
+            ]));
+            $q = $options[mt_rand(0, count($options) - 1)] + ['until' => $game->turn + Rules::VILLAGE_QUEST_TURNS];
+            $v['quest'] = $q;
+            $t->village = $v;
+            if ($seen) {
+                $news[] = "🛖 {$v['name']} asks: ".self::questText($q, $tiles).' First to deliver gains '.Rules::VILLAGE_QUEST_FAVOR.' favour.';
             }
         }
 

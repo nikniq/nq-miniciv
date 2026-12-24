@@ -595,6 +595,7 @@ final class Actions
         $empire->save();
         $tile->camp = false;
         $tile->save();
+        Villages::campCleared($empire, $tile, $tiles);
 
         return $loot;
     }
