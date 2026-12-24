@@ -95,6 +95,29 @@ class AuthTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $guest->id]);
     }
 
+    public function test_guest_games_move_to_an_existing_account_on_password_login(): void
+    {
+        $existing = User::factory()->create(['email' => 'old@example.com', 'password' => 'secret-pass-123']);
+        $this->post(route('play'))->assertRedirect();
+        $guest = auth()->user();
+        $game = Game::firstOrFail();
+
+        $this->post('/login', ['email' => 'old@example.com', 'password' => 'secret-pass-123'])->assertRedirect();
+        $this->assertAuthenticatedAs($existing);
+        $this->assertSame($existing->id, $game->fresh()->user_id);
+        $this->assertDatabaseMissing('users', ['id' => $guest->id]);
+    }
+
+    public function test_failed_login_leaves_guest_games_alone(): void
+    {
+        User::factory()->create(['email' => 'old@example.com', 'password' => 'secret-pass-123']);
+        $this->post(route('play'))->assertRedirect();
+        $guest = auth()->user();
+
+        $this->post('/login', ['email' => 'old@example.com', 'password' => 'wrong'])->assertSessionHasErrors('email');
+        $this->assertSame($guest->id, Game::firstOrFail()->user_id);
+    }
+
     public function test_tampered_or_expired_links_are_refused(): void
     {
         $url = URL::temporarySignedRoute('magic.verify', now()->subMinute(), ['email' => 'x@example.com']);

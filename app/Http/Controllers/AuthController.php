@@ -27,12 +27,16 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        // A guest signing in to an existing account brings their games along.
+        $guest = $request->user();
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()->withInput($request->only('email'))
                 ->withErrors(['email' => 'Those details do not match our records.']);
         }
 
         $request->session()->regenerate();
+        $request->user()->absorbGuest($guest);
 
         return redirect()->intended(route('games.index'));
     }

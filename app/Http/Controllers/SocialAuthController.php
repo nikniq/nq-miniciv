@@ -81,6 +81,7 @@ class SocialAuthController extends Controller
             ])->save();
             $user = $guest;
         } elseif ($user) {
+            $user->absorbGuest($guest);
             $user->forceFill([
                 $column => $social->getId(),
                 'avatar' => $social->getAvatar() ?: $user->avatar,

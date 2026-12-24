@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Game;
 use App\Models\User;
 use App\Notifications\MagicLink;
 use Illuminate\Http\RedirectResponse;
@@ -76,9 +75,7 @@ class MagicLinkController extends Controller
 
         if ($user && $guest && $guest->isNot($user)) {
             // The address already has an account: move the guest's games onto it.
-            Game::where('user_id', $guest->id)->update(['user_id' => $user->id]);
-            $user->achievements = ($user->achievements ?? []) + ($guest->achievements ?? []);
-            $guest->delete();
+            $user->absorbGuest($guest);
         } elseif (! $user && $guest) {
             $guest->forceFill(['email' => $email, 'name' => $this->nameFor($email), 'is_guest' => false, 'remember_token' => Str::random(60)])->save();
             $user = $guest;

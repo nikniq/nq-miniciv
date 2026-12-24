@@ -29,6 +29,21 @@ class User extends Authenticatable
         return (bool) $this->is_guest;
     }
 
+    /**
+     * Move a guest's games and achievements onto this account, then delete the guest.
+     * Does nothing unless the other user is a guest distinct from this one.
+     */
+    public function absorbGuest(?User $guest): void
+    {
+        if (! $guest || ! $guest->isGuest() || $guest->is($this)) {
+            return;
+        }
+        Game::where('user_id', $guest->id)->update(['user_id' => $this->id]);
+        $this->achievements = ($this->achievements ?? []) + ($guest->achievements ?? []);
+        $this->save();
+        $guest->delete();
+    }
+
     public function games(): HasMany
     {
         return $this->hasMany(Game::class);
