@@ -21,7 +21,7 @@ class AdminTest extends TestCase
         $this->get(route('admin.dashboard'))->assertRedirect(route('login'));
 
         $this->actingAs(User::factory()->create());
-        foreach (['admin.dashboard', 'admin.users', 'admin.games', 'admin.cache'] as $r) {
+        foreach (['admin.dashboard', 'admin.users', 'admin.games', 'admin.cache', 'admin.system'] as $r) {
             $this->get(route($r))->assertForbidden();
         }
         $this->get(route('games.index'))->assertDontSee('🛡️ Admin');
@@ -31,7 +31,7 @@ class AdminTest extends TestCase
         $this->get(route('admin.dashboard'))->assertForbidden();
 
         $this->actingAs($this->admin());
-        foreach (['admin.dashboard', 'admin.users', 'admin.games', 'admin.cache'] as $r) {
+        foreach (['admin.dashboard', 'admin.users', 'admin.games', 'admin.cache', 'admin.system'] as $r) {
             $this->get(route($r))->assertOk();
         }
         $this->get(route('games.index'))->assertSee('🛡️ Admin');
@@ -101,5 +101,14 @@ class AdminTest extends TestCase
 
         $this->post(route('admin.cache.purge'))->assertSessionHas('status');
         $this->post(route('admin.cache.clear'), ['what' => 'app'])->assertSessionHas('status', 'Application cache flushed.');
+    }
+
+    public function test_system_page_shows_server_info_and_recent_errors(): void
+    {
+        $this->withoutVite();
+        \Illuminate\Support\Facades\Log::error('Test explosion '.($marker = uniqid()));
+        $this->actingAs($this->admin());
+        $this->get(route('admin.system'))->assertOk()->assertSee('PHP')->assertSee('Test explosion '.$marker);
+        $this->get(route('admin.system', ['level' => 'all']))->assertOk();
     }
 }
